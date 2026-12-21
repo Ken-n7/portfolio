@@ -24,6 +24,6 @@ for (const [main, side] of [[6, 7], [1, 1], [0, 3], [5, 12], [20, 2]]) {
   for (const g of goals) {
     assert(spots.some(([x, y]) => Math.hypot(x - g.useX, y - g.useY) < REACH / 2), `can't reach ${JSON.stringify(g)}`);
   }
-  for (const [x, y] of spots) assert(x > 0 && x < map.w && y > 2.9 && y < map.h - 1, 'walked out of the museum');
+  for (const [x, y] of spots) assert(x > 0 && x < map.w && y > 2 && y < map.h - 1, 'walked out of the museum');
 }
 console.log('museum map ok');

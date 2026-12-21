@@ -71,11 +71,9 @@
   /* ---- 3. Theme toggle ------------------------------------------------ */
 
   var toggle = document.getElementById('theme-toggle');
-  var systemDark = window.matchMedia('(prefers-color-scheme: dark)');
 
   function currentTheme() {
-    return document.documentElement.getAttribute('data-theme') ||
-           (systemDark.matches ? 'dark' : 'light');
+    return document.documentElement.getAttribute('data-theme') || 'dark';
   }
 
   function applyTheme(theme) {
@@ -86,7 +84,7 @@
     }
     // Keep the browser UI (mobile address bar) in step with the page.
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'dark' ? '#17111F' : '#EAD9B5');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#08070C' : '#A9B0BE');
   }
 
   if (toggle) {
@@ -98,13 +96,6 @@
       try { localStorage.setItem('theme', next); } catch (e) { /* private mode */ }
     });
   }
-
-  // Follow the OS only while the visitor hasn't made a choice of their own.
-  systemDark.addEventListener('change', function (e) {
-    var saved = null;
-    try { saved = localStorage.getItem('theme'); } catch (err) { /* private mode */ }
-    if (!saved) applyTheme(e.matches ? 'dark' : 'light');
-  });
 
   /* ---- 4. Project detail overlay --------------------------------------
      The card is the trigger; its .project-detail block is *moved* into the
@@ -119,6 +110,7 @@
     var pdVideo  = pd.querySelector('.pd-video');
     var pdShot   = pd.querySelector('.pd-shot');
     var pdSide   = pd.querySelector('.pd-side');
+    var pdRight  = pd.querySelector('.pd-right');
     var pdText   = pd.querySelector('.pd-text');
     var pdBrand  = pd.querySelector('.pd-brand');
     var pdTitle  = pd.querySelector('.pd-title');
@@ -213,7 +205,7 @@
        panel assembles around the picture rather than appearing all at once. */
     function revealContent() {
       if (reduced) return;
-      [pdBrand, pdTitle, pdKicker, pdText, pdSide].forEach(function (el, i) {
+      [pdRight, pdBrand, pdTitle, pdKicker, pdText, pdSide].forEach(function (el, i) {
         if (!el) return;
         el.classList.add('pd-enter');
         var a = el.animate(
@@ -229,7 +221,7 @@
        leaves rather than everything sliding away together. */
     function hideContent() {
       if (reduced) return Promise.resolve();
-      var anims = [pdSide, pdText, pdKicker, pdTitle, pdBrand].filter(Boolean).map(function (el, i) {
+      var anims = [pdSide, pdText, pdKicker, pdTitle, pdBrand, pdRight].filter(Boolean).map(function (el, i) {
         el.classList.add('pd-enter');
         return el.animate(
           [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(10px)' }],
@@ -415,7 +407,7 @@
       pd.classList.remove('is-flying');
       pd.classList.remove('is-emptied');
       if (scrimAnim) { scrimAnim.cancel(); scrimAnim = null; }
-      [pdBrand, pdTitle, pdKicker, pdText, pdSide].forEach(function (el) {
+      [pdRight, pdBrand, pdTitle, pdKicker, pdText, pdSide].forEach(function (el) {
         if (!el) return;
         el.getAnimations().forEach(function (a) { a.cancel(); });
         el.classList.remove('pd-enter');
@@ -448,7 +440,7 @@
     if (window.Museum) { window.Museum.start(reduced); return; }
     if (gameScript) return;                    // already on its way
     gameScript = document.createElement('script');
-    gameScript.src = 'game/game.js?v=1';
+    gameScript.src = 'game/game.js?v=2';
     gameScript.onload = syncMode;
     gameScript.onerror = function () {         // offline: stay on the site, allow a retry
       gameScript.remove();
