@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PUBLIC_FILES = ("index.html", "styles.css", "script.js", "robots.txt", "sitemap.xml")
-PUBLIC_DIRS = ("brand", "fonts", "previews")
+PUBLIC_DIRS = ("brand", "fonts", "game", "previews")
 
 
 def stage(destination):

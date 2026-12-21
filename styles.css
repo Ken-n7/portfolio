@@ -1,8 +1,7 @@
-/* ===================================================================   John Kenneth Cañete — Portfolio
-   Style:      Modern Dark (Cinema Mobile)
-   Palette:    Charcoal + sage, with original project card palettes
-   Type:       Commissioner (headings + body)
-   Source:     design-system/ken-portfolio/MASTER.md
+/* ==========================================================================
+   John Kenneth Cañete — Portfolio
+   Style:      Pixel dungeon. Chunky panels, hard edges, torch gold.
+   Type:       Pixelify Sans (headings, buttons) + Commissioner (reading text)
    ========================================================================== */
 
 @font-face {
@@ -10,6 +9,13 @@
   src: url('fonts/commissioner.woff2') format('woff2');
   font-style: normal;
   font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Pixelify Sans';
+  src: url('fonts/pixelify.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 700;
   font-display: swap;
 }
 
@@ -39,61 +45,40 @@
 
 /* --------------------------------------------------------------------------
    1. Tokens
+   Every colour is declared once as light-dark(light, dark). The page follows
+   the OS until the header toggle sets data-theme, which pins color-scheme.
    -------------------------------------------------------------------------- */
 
 :root {
-  /* Color — dark is primary. Never pure #000 (OLED smear).
-     Every colour the page paints is declared here; nothing downstream
-     hardcodes a hex, so the light theme below only has to restate this block. */
-  --color-background:      #0F172A;
-  --color-surface:         #1B2336;
-  --color-surface-raised:  #222C42;
-  --color-muted:           #272F42;
-  --color-foreground:      #F8FAFC;
-  --color-muted-foreground:#94A3B8;
-  --color-border:          rgba(148, 163, 184, 0.14);
-  --color-border-strong:   rgba(148, 163, 184, 0.28);
-  --color-accent:          #22C55E;
-  --color-accent-hover:    #16A34A;
-  --color-accent-soft:     rgba(34, 197, 94, 0.12);
-  --color-on-accent:       #0F172A;
-  --color-glow-a:          rgba(34, 197, 94, 0.16);
-  --color-glow-b:          rgba(99, 102, 241, 0.18);
-  --color-header:          rgba(15, 23, 42, 0.72);
-  --color-header-solid:    rgba(15, 23, 42, 0.88);
-  --color-scrim:           rgba(15, 23, 42, 0.78);
-  --color-pd-scrim:        rgba(9, 14, 28, 0.66);
-  --color-grad-a:          rgba(34, 197, 94, 0.10);
-  --color-grad-b:          rgba(99, 102, 241, 0.12);
+  color-scheme: light dark;
 
-  /* Brushed metal — the contact card is the only thing wearing it. */
-  --metal-base:    #242824;
-  --metal-hi:      rgba(236, 238, 235, 0.09);
-  --metal-lo:      rgba(0, 0, 0, 0.30);
-  --metal-grain-a: rgba(236, 238, 235, 0.024);
-  --metal-grain-b: rgba(0, 0, 0, 0.032);
-  --metal-lip:     rgba(236, 238, 235, 0.14);
-  --metal-lip-lo:  rgba(0, 0, 0, 0.38);
-  --metal-edge:    rgba(178, 201, 165, 0.24);
-  --metal-sheen:   rgba(226, 238, 219, 0.18);
-  /* Keep the description readable over the moving highlight. */
-  --metal-text:    #CBD2C8;
+  --color-background:      light-dark(#EAD9B5, #17111F);
+  --color-tile:            light-dark(rgb(122 78 52 / 0.10), rgb(150 120 200 / 0.055));
+  --color-surface:         light-dark(#F8EED7, #251C35);
+  --color-surface-raised:  light-dark(#FFF8E8, #35284D);
+  --color-muted:           light-dark(#DFCAA0, #2D2241);
+  --color-foreground:      light-dark(#2B1B2E, #F6EEDF);
+  --color-muted-foreground:light-dark(#5E444B, #BDAECF);
+  --color-border:          light-dark(#CDB184, #3B2D55);
+  --color-ink:             light-dark(#4A2E2A, #0A0710);
+  --color-accent:          light-dark(#94420F, #FFC44D);
+  --color-accent-hover:    light-dark(#7A330A, #FFD983);
+  --color-on-accent:       light-dark(#FFF6E0, #2A1708);
+  --color-accent-lo:       light-dark(#5F2607, #C2741F);
+  --color-pd-scrim:        light-dark(rgb(234 217 181 / 0.97), rgb(19 13 28 / 0.96));
 
   /* Type */
-  --font-heading: 'Commissioner', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-heading: 'Pixelify Sans', 'Courier New', monospace;
   --font-body:    'Commissioner', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-mono:    ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, monospace;
 
   --text-xs:   0.8125rem;
   --text-sm:   0.9375rem;
   --text-base: 1rem;
-  --text-lg:   1.125rem;
   --text-xl:   1.375rem;
   --text-2xl:  1.75rem;
-  --text-3xl:  2.25rem;
-  --text-hero: clamp(2.25rem, 6vw, 4.25rem);
 
-  /* Space — density 4/10 (standard, 16-64px) */
+  /* Space */
   --space-2xs: 0.5rem;
   --space-xs:  0.75rem;
   --space-sm:  1rem;
@@ -102,191 +87,24 @@
   --space-xl:  4rem;
   --space-2xl: 6rem;
 
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
-  --radius-pill: 999px;
+  /* One art pixel. Four offset shadows draw an outline with its corners
+     knocked out, which is what makes a box read as a sprite. */
+  --px: 4px;
+  --edge: var(--color-ink);
+  --pixel-box:
+    0 calc(-1 * var(--px)) 0 var(--edge), 0 var(--px) 0 var(--edge),
+    calc(-1 * var(--px)) 0 0 var(--edge), var(--px) 0 0 var(--edge);
 
-  --shadow-card: 0 1px 2px rgba(0,0,0,0.3), 0 12px 32px rgba(0,0,0,0.28);
-  --shadow-lift: 0 2px 4px rgba(0,0,0,0.3), 0 24px 56px rgba(0,0,0,0.42);
-  --shadow-media: 0 12px 32px rgba(0,0,0,0.45);
-
-  /* Motion — Expo.out, 150-450ms */
+  /* Motion */
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --dur-fast: 160ms;
-  --dur-mid:  260ms;
+  --dur-fast: 120ms;
+  --dur-mid:  220ms;
   --dur-slow: 420ms;
-  --dur-settle: 640ms;   /* the contact plate easing back to rest */
-  --dur-arrive: 520ms;   /* ...crossing the plate to meet the pointer */
-  /* Expo.out covers 90% of its distance in the first fifth of the duration,
-     which is right for a UI element arriving and wrong for a heavy plate
-     settling — it lands before the sheen has moved. This one is even. */
-  --ease-settle: cubic-bezier(0.25, 0.46, 0.45, 0.94);
 
   --maxw: 1140px;
 }
-
-/* --------------------------------------------------------------------------
-   1b. Light theme
-   The bright green reads at only ~2.2:1 on a light ground, so the accent
-   darkens to #15803D (4.8:1) wherever it carries text. Declared twice on
-   purpose: once for people whose OS says light, once for the explicit
-   toggle — so the button can override the OS in both directions.
-   -------------------------------------------------------------------------- */
-
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
-    --color-background:      #F6F8FB;
-    --color-surface:         #FFFFFF;
-    --color-surface-raised:  #F1F5F9;
-    --color-muted:           #EEF2F7;
-    --color-foreground:      #0F172A;
-    --color-muted-foreground:#4A5A70;
-    --color-border:          rgba(15, 23, 42, 0.12);
-    --color-border-strong:   rgba(15, 23, 42, 0.26);
-    --color-accent:          #15803D;
-    --color-accent-hover:    #166534;
-    --color-accent-soft:     rgba(21, 128, 61, 0.14);
-    --color-on-accent:       #FFFFFF;
-    --color-glow-a:          rgba(34, 197, 94, 0.16);
-    --color-glow-b:          rgba(99, 102, 241, 0.14);
-    --color-header:          rgba(246, 248, 251, 0.76);
-    --color-header-solid:    rgba(246, 248, 251, 0.92);
-    --color-scrim:           rgba(255, 255, 255, 0.86);
-    --color-pd-scrim:        rgba(240, 244, 250, 0.74);
-    --color-grad-a:          rgba(21, 128, 61, 0.08);
-    --color-grad-b:          rgba(99, 102, 241, 0.10);
-    --shadow-card:  0 1px 2px rgba(15,23,42,0.06), 0 10px 28px rgba(15,23,42,0.08);
-    --shadow-lift:  0 2px 4px rgba(15,23,42,0.08), 0 22px 50px rgba(15,23,42,0.14);
-    --shadow-media: 0 10px 26px rgba(15,23,42,0.18);
-
-    --metal-base:    #E7ECF2;
-    --metal-hi:      rgba(255, 255, 255, 0.92);
-    --metal-lo:      rgba(15, 23, 42, 0.11);
-    --metal-grain-a: rgba(255, 255, 255, 0.55);
-    --metal-grain-b: rgba(15, 23, 42, 0.03);
-    --metal-lip:     rgba(255, 255, 255, 0.95);
-    --metal-lip-lo:  rgba(15, 23, 42, 0.13);
-    --metal-edge:    rgba(15, 23, 42, 0.17);
-    --metal-sheen:   rgba(255, 255, 255, 0.95);
-    --metal-text:    var(--color-muted-foreground);   /* 6.9:1 already */
-  }
-}
-
-:root[data-theme="light"] {
-  --color-background:      #F6F8FB;
-  --color-surface:         #FFFFFF;
-  --color-surface-raised:  #F1F5F9;
-  --color-muted:           #EEF2F7;
-  --color-foreground:      #0F172A;
-  --color-muted-foreground:#4A5A70;
-  --color-border:          rgba(15, 23, 42, 0.12);
-  --color-border-strong:   rgba(15, 23, 42, 0.26);
-  --color-accent:          #15803D;
-  --color-accent-hover:    #166534;
-  --color-accent-soft:     rgba(21, 128, 61, 0.14);
-  --color-on-accent:       #FFFFFF;
-  --color-glow-a:          rgba(34, 197, 94, 0.16);
-  --color-glow-b:          rgba(99, 102, 241, 0.14);
-  --color-header:          rgba(246, 248, 251, 0.76);
-  --color-header-solid:    rgba(246, 248, 251, 0.92);
-  --color-scrim:           rgba(255, 255, 255, 0.86);
-  --color-pd-scrim:        rgba(240, 244, 250, 0.74);
-  --color-grad-a:          rgba(21, 128, 61, 0.08);
-  --color-grad-b:          rgba(99, 102, 241, 0.10);
-  --shadow-card:  0 1px 2px rgba(15,23,42,0.06), 0 10px 28px rgba(15,23,42,0.08);
-  --shadow-lift:  0 2px 4px rgba(15,23,42,0.08), 0 22px 50px rgba(15,23,42,0.14);
-  --shadow-media: 0 10px 26px rgba(15,23,42,0.18);
-
-  --metal-base:    #E7ECF2;
-  --metal-hi:      rgba(255, 255, 255, 0.92);
-  --metal-lo:      rgba(15, 23, 42, 0.11);
-  --metal-grain-a: rgba(255, 255, 255, 0.55);
-  --metal-grain-b: rgba(15, 23, 42, 0.03);
-  --metal-lip:     rgba(255, 255, 255, 0.95);
-  --metal-lip-lo:  rgba(15, 23, 42, 0.13);
-  --metal-edge:    rgba(15, 23, 42, 0.17);
-  --metal-sheen:   rgba(255, 255, 255, 0.95);
-  --metal-text:    var(--color-muted-foreground);   /* 6.9:1 already */
-}
-
-/* Shared page, stack, and contact colours. Project cards and their detail
-   dialog retain the original palette and project-specific brand colours. */
-:root {
-  --page-background: var(--color-background);
-  --page-foreground: var(--color-foreground);
-  --page-secondary: var(--color-muted-foreground);
-  --page-surface: var(--color-surface);
-  --page-surface-raised: var(--color-surface-raised);
-  --page-grad-a: var(--color-grad-a);
-  --page-border: var(--color-border);
-  --page-border-strong: var(--color-border-strong);
-  --page-accent: var(--color-accent);
-  --page-accent-hover: var(--color-accent-hover);
-  --page-on-accent: var(--color-on-accent);
-  --page-muted: var(--color-muted);
-  --page-header: var(--color-header);
-  --page-header-solid: var(--color-header-solid);
-  --page-glow-a: var(--color-glow-a);
-  --page-glow-b: var(--color-glow-b);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --page-background: #171918;
-    --page-foreground: #ECEEEB;
-    --page-secondary: #A5ABA5;
-    --page-surface: #232723;
-    --page-surface-raised: #2D322C;
-    --page-grad-a: rgb(178 201 165 / 0.08);
-    --page-border: rgb(236 238 235 / 0.12);
-    --page-border-strong: rgb(236 238 235 / 0.24);
-    --page-accent: #B2C9A5;
-    --page-accent-hover: #C5D8BB;
-    --page-on-accent: #192117;
-    --page-muted: #282D28;
-    --page-header: rgb(23 25 24 / 0.78);
-    --page-header-solid: rgb(23 25 24 / 0.94);
-    --page-glow-a: rgb(178 201 165 / 0.035);
-    --page-glow-b: rgb(236 238 235 / 0.02);
-  }
-}
-
-:root[data-theme="dark"] {
-  --page-background: #171918;
-  --page-foreground: #ECEEEB;
-  --page-secondary: #A5ABA5;
-  --page-surface: #232723;
-  --page-surface-raised: #2D322C;
-  --page-grad-a: rgb(178 201 165 / 0.08);
-  --page-border: rgb(236 238 235 / 0.12);
-  --page-border-strong: rgb(236 238 235 / 0.24);
-  --page-accent: #B2C9A5;
-  --page-accent-hover: #C5D8BB;
-  --page-on-accent: #192117;
-  --page-muted: #282D28;
-  --page-header: rgb(23 25 24 / 0.78);
-  --page-header-solid: rgb(23 25 24 / 0.94);
-  --page-glow-a: rgb(178 201 165 / 0.035);
-  --page-glow-b: rgb(236 238 235 / 0.02);
-}
-
-:where(.site-header, .hero, .cue, .site-footer, #stack, #contact) {
-  --color-foreground: var(--page-foreground);
-  --color-muted-foreground: var(--page-secondary);
-  --color-surface: var(--page-surface);
-  --color-surface-raised: var(--page-surface-raised);
-  --color-grad-a: var(--page-grad-a);
-  --color-border: var(--page-border);
-  --color-border-strong: var(--page-border-strong);
-  --color-accent: var(--page-accent);
-  --color-accent-hover: var(--page-accent-hover);
-  --color-on-accent: var(--page-on-accent);
-  --color-muted: var(--page-muted);
-  --color-header: var(--page-header);
-  --color-header-solid: var(--page-header-solid);
-  color: var(--color-foreground);
-}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"]  { color-scheme: dark; }
 
 /* --------------------------------------------------------------------------
    2. Reset & base
@@ -306,7 +124,11 @@ html {
 
 body {
   margin: 0;
-  background-color: var(--page-background);
+  background-color: var(--color-background);
+  background-image:
+    linear-gradient(var(--color-tile) var(--px), transparent 0),
+    linear-gradient(90deg, var(--color-tile) var(--px), transparent 0);
+  background-size: 64px 64px;
   color: var(--color-foreground);
   font-family: var(--font-body);
   font-size: var(--text-base);
@@ -317,43 +139,11 @@ body {
   overflow-x: hidden;
 }
 
-/* Ambient light blobs — slow oscillation, sits behind everything. */
-body::before,
-body::after {
-  content: "";
-  position: fixed;
-  z-index: -1;
-  border-radius: 50%;
-  filter: blur(120px);
-  pointer-events: none;
-}
-body::before {
-  width: 46vw; height: 46vw;
-  top: -14vw; left: -10vw;
-  background: var(--page-glow-a);
-  animation: drift-a 26s ease-in-out infinite alternate;
-}
-body::after {
-  width: 40vw; height: 40vw;
-  top: 32vh; right: -14vw;
-  background: var(--page-glow-b);
-  animation: drift-b 32s ease-in-out infinite alternate;
-}
-
-@keyframes drift-a {
-  from { transform: translate3d(0, 0, 0); }
-  to   { transform: translate3d(6vw, 8vh, 0); }
-}
-@keyframes drift-b {
-  from { transform: translate3d(0, 0, 0); }
-  to   { transform: translate3d(-7vw, -6vh, 0); }
-}
-
 h1, h2, h3, h4 {
   font-family: var(--font-heading);
   font-weight: 700;
   line-height: 1.12;
-  letter-spacing: -0.025em;
+  letter-spacing: 0;
   margin: 0;
   text-wrap: balance;
 }
@@ -380,7 +170,6 @@ hr { display: none; } /* separators are handled by section rhythm */
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
-  border-radius: var(--radius-sm);
 }
 
 ::selection {
@@ -396,7 +185,6 @@ hr { display: none; } /* separators are handled by section rhythm */
   padding: var(--space-xs) var(--space-sm);
   background: var(--color-accent);
   color: var(--color-on-accent);
-  border-radius: var(--radius-sm);
   font-weight: 600;
   transition: top var(--dur-mid) var(--ease-out-expo);
 }
@@ -416,246 +204,153 @@ hr { display: none; } /* separators are handled by section rhythm */
 .section { padding-block: var(--space-2xl); }
 
 /* --------------------------------------------------------------------------
-   4. Header / nav — frosted glass, sticky
+   4. Header / nav
    -------------------------------------------------------------------------- */
 
 .site-header {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: var(--color-header);
-  backdrop-filter: blur(16px) saturate(1.4);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  border-bottom: 1px solid transparent;
-  transition: border-color var(--dur-mid) var(--ease-out-expo),
-              background var(--dur-mid) var(--ease-out-expo);
+  background: var(--color-surface);
+  border-bottom: var(--px) solid var(--color-ink);
 }
 
-.site-header[data-scrolled="true"] {
-  border-bottom-color: var(--color-border);
-  background: var(--color-header-solid);
-}
-
-/* How far down the page you are, drawn on the header's own bottom edge — no
-   extra element and no layout. Scaled rather than sized, so the browser can
-   keep it on the compositor and it never triggers a reflow while scrolling.
-   At the top --scroll is 0, which makes it invisible without a second rule. */
+/* How far down the page you are, drawn on the header's own bottom edge.
+   Scaled rather than sized, so it never triggers a reflow while scrolling. */
 .site-header::after {
   content: "";
   position: absolute;
-  inset: auto 0 -1px;
-  height: 2px;
+  inset: auto 0 calc(-1 * var(--px));
+  height: var(--px);
   background: var(--color-accent);
   transform: scaleX(var(--scroll, 0));
   transform-origin: left center;
 }
 
 .header-inner {
-  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-sm);
-  min-height: 5rem;
+  min-height: 4.5rem;
 }
-
-.site-header .brand { gap: 0.8rem; }
-.site-header .brand .handle { padding-left: 0.8rem; border-left: 1px solid var(--color-border-strong); }
-.site-nav { flex: none; }
 
 .brand {
   display: inline-flex;
   align-items: baseline;
-  gap: var(--space-2xs);
   font-family: var(--font-heading);
   font-weight: 700;
-  font-size: var(--text-base);
-  letter-spacing: -0.02em;
   white-space: nowrap;           /* never let the name stack */
   min-width: 0;
   flex: 0 1 auto;
-  /* nowrap alone overflows the flex item and paints over the nav — these two
-     make it yield instead. */
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
+.site-header .brand { gap: 0.8rem; margin: 0; font-size: 1.25rem; }
+.site-header .handle { font-size: var(--text-base); font-weight: 500; color: var(--color-muted-foreground); }
 
-.brand .handle {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-weight: 400;
-  color: var(--color-muted-foreground);
-  white-space: nowrap;
-}
-
-.site-nav ul {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2xs);
-}
-
+.site-nav { flex: none; }
+.site-nav ul { display: flex; align-items: center; gap: var(--space-2xs); }
 .site-nav a {
   display: inline-flex;
   align-items: center;
+  gap: 0.5rem;
   min-height: 44px;              /* touch target */
   padding-inline: var(--space-xs);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
+  font-family: var(--font-heading);
+  font-size: 1.0625rem;
   color: var(--color-muted-foreground);
-  transition: color var(--dur-fast) var(--ease-out-expo),
-              background var(--dur-fast) var(--ease-out-expo);
 }
-
 .site-nav a:hover { color: var(--color-foreground); background: var(--color-muted); }
 
-/* Theme toggle — shows the mode you'd switch *to*. */
 .theme-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 44px;
-  height: 44px;                  /* touch target */
+  height: 44px;
   padding: 0;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border: 0;
   background: transparent;
   color: var(--color-muted-foreground);
   cursor: pointer;
-  transition: color var(--dur-fast) var(--ease-out-expo),
-              background var(--dur-fast) var(--ease-out-expo);
 }
-
-.theme-toggle:hover {
-  color: var(--color-foreground);
-  background: var(--color-muted);
-}
-
+.theme-toggle:hover { color: var(--color-foreground); background: var(--color-muted); }
 .theme-toggle svg { width: 18px; height: 18px; }
 
-/* Dark theme active → offer the sun. Light theme active → offer the moon. */
+/* Shows the mode you'd switch *to*. */
 .theme-toggle .icon-sun  { display: block; }
 .theme-toggle .icon-moon { display: none; }
-
 :root[data-theme="light"] .theme-toggle .icon-sun  { display: none; }
 :root[data-theme="light"] .theme-toggle .icon-moon { display: block; }
 
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) .theme-toggle .icon-sun  { display: none; }
-  :root:not([data-theme="dark"]) .theme-toggle .icon-moon { display: block; }
-}
-
-.nav-cta {
-  color: var(--color-on-accent) !important;
+.site-nav .nav-cta {
+  min-height: 40px;
+  margin-inline: var(--px);
+  padding-inline: var(--space-sm);
   background: var(--color-accent);
-  font-weight: 600;
-  padding-inline: var(--space-sm) !important;
+  color: var(--color-on-accent);
+  font-weight: 700;
+  box-shadow: var(--pixel-box), inset 0 calc(-1 * var(--px)) 0 var(--color-accent-lo);
 }
-.nav-cta:hover { background: var(--color-accent-hover) !important; }
+.site-nav .nav-cta:hover { background: var(--color-accent-hover); color: var(--color-on-accent); }
+.nav-cta svg, .btn svg[viewBox="0 0 16 12"] { width: 24px; height: 18px; flex: none; }
 
 /* Below 46rem the handle stands in for the name entirely. */
 @media (max-width: 46rem) {
-  .brand { align-items: center; }
-  .brand .brand-name { display: none; }
-  .brand .handle {
-    display: inline;
-    font-family: var(--font-mono);
-    font-size: var(--text-base);
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    color: var(--color-foreground);
-  }
+  .site-header .brand-name { display: none; }
+  .site-header .handle { font-size: 1.125rem; color: var(--color-foreground); }
+}
+@media (max-width: 34rem) {
+  .nav-hide-sm { display: none; }
+  .site-nav ul { gap: 0; }
+  .site-nav a { padding-inline: 0.5rem; font-size: 1rem; }
+  .nav-cta svg { display: none; }
+  .header-inner { gap: 0.25rem; min-height: 4rem; padding-inline: var(--space-sm); }
 }
 
 /* --------------------------------------------------------------------------
    5. Hero
    -------------------------------------------------------------------------- */
 
-.hero {
-  padding-block: clamp(2rem, 5vw, 4.5rem) clamp(2.5rem, 5vw, 4.5rem);
-}
+.hero { padding-block: clamp(2rem, 5vw, 4.5rem); }
 
 .hero-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
-  align-items: end;
-  gap: clamp(2rem, 5vw, 5rem);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: clamp(2rem, 5vw, 4rem);
 }
 
-.hero h1 {
-  margin: 0;
-  max-width: none;
-  font-weight: 650;
-  letter-spacing: -0.065em;
-  line-height: 1.02;
-  text-wrap: initial;
-}
-
-.hero-greeting {
-  display: block;
-  margin-bottom: 0.25em;
-  font-size: clamp(2.5rem, 5.2vw, 4.5rem);
-}
-
-.hero-title { display: block; font-size: clamp(3.5rem, 7.3vw, 6.5rem); white-space: nowrap; }
+.hero h1 { line-height: 1; }
+.hero-greeting { display: block; margin-bottom: 0.35em; font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 500; color: var(--color-muted-foreground); }
+.hero-title { display: block; font-size: clamp(2.75rem, 5.6vw, 4.5rem); white-space: nowrap; }
 .hero-emphasis { color: var(--color-accent); }
-.hero-aside { padding-bottom: 0.25rem; }
 
 .hero-lead {
-  max-width: 36ch;
-  font-size: var(--text-base);
-  line-height: 1.75;
+  max-width: 40ch;
+  margin-top: var(--space-md);
+  line-height: 1.7;
   color: var(--color-muted-foreground);
 }
+.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); margin-top: var(--space-md); }
+.hero-socials { display: flex; gap: 0.25rem; }
+.hero-source-link { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--color-muted-foreground); }
+.hero-source-link svg { width: 20px; height: 20px; }
+.hero-source-link:hover { color: var(--color-accent); }
 
-.hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-md);
-  margin-top: var(--space-md);
-}
-.hero-actions a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: 44px;
-  font-size: var(--text-sm);
-}
-.hero-work-link { border-bottom: 1px solid var(--color-accent); font-weight: 600; }
-.hero-work-link span { color: var(--color-accent); }
-.hero-socials { display: flex; align-items: center; gap: 0.25rem; }
-.hero-source-link { width: 44px; justify-content: center; color: var(--color-muted-foreground); }
-.hero-source-link svg { width: 20px; height: 20px; flex: none; }
-.hero-actions a:hover { color: var(--color-accent); }
+/* A look through the door: the real museum, and a way in. */
+.hero-door { display: block; margin: var(--px); box-shadow: var(--pixel-box); transition: box-shadow var(--dur-fast); }
+.hero-door:hover { --edge: var(--color-accent); }
+.hero-door img { width: 100%; }
 
 @media (max-width: 52rem) {
-  .hero-layout { grid-template-columns: 1fr; gap: var(--space-lg); }
-  .hero-greeting { font-size: clamp(2.5rem, 7vw, 4rem); }
-  .hero-title { font-size: clamp(3.5rem, 10vw, 6rem); }
-  .hero-lead { max-width: 48ch; }
-  .site-header .brand .handle { padding-left: 0; border: 0; }
+  .hero-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); }
 }
-
 @media (max-width: 46rem) {
-  .hero { padding-block: 1rem 0.75rem; }
-  .hero-layout { gap: 1rem; }
-  .hero-greeting { margin-bottom: 0.2em; font-size: clamp(1.5rem, 6.2vw, 2rem); }
-  .hero-title { font-size: clamp(2.5rem, 10vw, 3rem); }
-  .hero-aside { padding-bottom: 0; }
-  .hero-lead { font-size: var(--text-sm); line-height: 1.6; }
+  .hero { padding-block: 1.5rem 0.75rem; }
+  .hero-title { font-size: clamp(2.5rem, 13vw, 5rem); }
+  .hero-lead { margin-top: var(--space-sm); }
   .hero-detail { display: none; }
-  .hero-actions { margin-top: 0.5rem; }
-  .hero + .cue { padding-block: 1.25rem; }
 }
-
-@media (max-width: 30rem) {
-  .header-inner { min-height: 4.5rem; gap: 0.25rem; }
-  .site-nav ul { gap: 0.125rem; }
-  .site-nav a { padding-inline: 0.5rem; font-size: var(--text-xs); }
-  .site-header .brand .handle { font-size: var(--text-sm); }
-  .site-nav .nav-cta { padding-inline: 0.75rem !important; }
-}
-
-@media (max-width: 23rem) { .site-nav .nav-section { padding-inline: 0.375rem; } }
 
 /* --------------------------------------------------------------------------
    6. Buttons
@@ -666,57 +361,35 @@ hr { display: none; } /* separators are handled by section rhythm */
   align-items: center;
   justify-content: center;
   gap: var(--space-2xs);
+  max-width: 100%;
   min-height: 44px;
-  padding: 0 var(--space-md);
-  border: 1px solid transparent;
-  border-radius: var(--radius-pill);
-  font-family: var(--font-body);
-  font-size: var(--text-sm);
+  margin: var(--px);
+  padding: 0 var(--space-sm);
+  border: 0;
+  font-family: var(--font-heading);
+  font-size: 1.0625rem;
   font-weight: 600;
   cursor: pointer;
-  transition: transform var(--dur-fast) var(--ease-out-expo),
-              background var(--dur-fast) var(--ease-out-expo),
-              border-color var(--dur-fast) var(--ease-out-expo),
-              color var(--dur-fast) var(--ease-out-expo);
+  box-shadow: var(--pixel-box), inset 0 calc(-1 * var(--px)) 0 var(--btn-lo);
 }
+/* Pressed: the lip disappears and the label drops onto it. */
+.btn:active { padding-top: var(--px); box-shadow: var(--pixel-box); }
+.btn svg { width: 16px; height: 16px; flex: none; }
 
-.btn:active { transform: scale(0.97); }
+.btn-primary { --btn-lo: var(--color-accent-lo); background: var(--color-accent); color: var(--color-on-accent); }
+.btn-primary:hover { background: var(--color-accent-hover); }
+.btn-ghost { --btn-lo: var(--color-border); background: var(--color-surface-raised); color: var(--color-foreground); }
+.btn-ghost:hover { --edge: var(--color-accent); }
 
-.btn { max-width: 100%; }
+/* Addresses and handles need a legible @, which the pixel face hasn't got. */
+.site-header .handle, .contact-actions .btn, .talk-links .btn { font-family: var(--font-body); }
 
-/* The contact email is longer than a narrow screen is wide. Wrapping it broke
-   the address across two lines — ".com" stranded under the rest — so it scales
-   down to fit on one line instead. Capped at --text-sm so wider phones keep
-   the normal size. */
+/* The contact email is longer than a narrow screen is wide, so it scales down
+   to stay on one line instead of breaking across two. */
 @media (max-width: 30rem) {
   .contact-actions { flex-direction: column; align-items: stretch; }
-  .contact-actions .btn {
-    width: 100%;
-    height: auto;
-    min-height: 44px;
-    padding: 0.6rem var(--space-xs);
-    white-space: nowrap;
-    font-size: min(var(--text-sm), 3.5vw);
-  }
+  .contact-actions .btn { padding-inline: var(--space-2xs); white-space: nowrap; font-size: min(var(--text-sm), 3.8vw); }
 }
-
-.btn-primary {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-}
-.btn-primary:hover { background: var(--color-accent-hover); }
-
-.btn-ghost {
-  background: transparent;
-  color: var(--color-foreground);
-  border-color: var(--color-border-strong);
-}
-.btn-ghost:hover {
-  background: var(--color-muted);
-  border-color: var(--color-muted-foreground);
-}
-
-.btn svg { width: 16px; height: 16px; flex: none; }
 
 /* --------------------------------------------------------------------------
    7. Work grid
@@ -724,60 +397,36 @@ hr { display: none; } /* separators are handled by section rhythm */
 
 .work-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
-  gap: var(--space-lg);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-lg) var(--space-md);
 }
 
-/* Each card carries its own --theme-color, sampled from its screenshot, so the
-   glow and the accents belong to that project rather than to the site. */
-
+/* Each card carries its own --theme-color, sampled from its screenshot. */
 .project { position: relative; }
 
-/* The whole card is the trigger — one tap opens the detail. The links live in
-   the overlay, so nothing here competes for the click. */
+/* The whole card is the trigger. The links live in the overlay, so nothing
+   here competes for the click. */
 .project-open {
   position: relative;
   display: block;
-  width: 100%;
+  width: calc(100% - 2 * var(--px));
+  margin: var(--px);
   padding: 0;
   text-align: left;
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
+  border: 0;
   cursor: pointer;
   color: inherit;
   font: inherit;
-  box-shadow: 0 0 40px -18px hsl(var(--theme-color) / 0.65), var(--shadow-card);
-  animation: card-float var(--float-dur, 7s) var(--float-delay, 0s) ease-in-out infinite;
-  transition: transform var(--dur-mid) var(--ease-out-expo),
-              border-color var(--dur-mid) var(--ease-out-expo),
-              box-shadow var(--dur-mid) var(--ease-out-expo);
+  box-shadow: var(--pixel-box), 0 calc(2 * var(--px)) 0 hsl(var(--theme-color));
+  transition: translate var(--dur-fast) steps(2), box-shadow var(--dur-fast) steps(2);
 }
-
-/* Low amplitude and long period — at rest it should read as breathing, not
-   bobbing. Phases are staggered per card so the grid never pulses in sync. */
-@keyframes card-float {
-  0%, 100% { translate: 0 0; }
-  50%      { translate: 0 -7px; }
-}
-
-.project:nth-child(3n+1) .project-open { --float-dur: 7.5s; --float-delay: -0.4s; }
-.project:nth-child(3n+2) .project-open { --float-dur: 8.4s; --float-delay: -2.6s; }
-.project:nth-child(3n+3) .project-open { --float-dur: 6.8s; --float-delay: -4.9s; }
-
 .project-open:hover,
 .project-open:focus-visible {
-  transform: translateY(-6px);
-  border-color: hsl(var(--theme-color) / 0.55);
-  box-shadow: 0 0 70px -14px hsl(var(--theme-color) / 0.75), var(--shadow-lift);
+  --edge: var(--color-accent);
+  translate: 0 calc(-1 * var(--px));
+  box-shadow: var(--pixel-box), 0 calc(3 * var(--px)) 0 hsl(var(--theme-color));
 }
-
-/* Freeze the drift while anyone is reading or reaching for a card, and while
-   the overlay is up — a moving background behind a modal is nauseating. */
-.project-open:hover,
-.project-open:focus-visible,
-body.pd-open .project-open { animation-play-state: paused; }
 
 .project-shot {
   position: relative;
@@ -793,10 +442,7 @@ body.pd-open .project-open { animation-play-state: paused; }
   height: 100%;
   object-fit: cover;
   object-position: top center;
-  transition: transform var(--dur-slow) var(--ease-out-expo);
 }
-
-.project-open:hover .project-shot img { transform: scale(1.06); }
 
 /* Portrait screenshots and app icons can't be cropped to landscape without
    losing the subject, so they sit whole on a tinted stage instead. */
@@ -810,7 +456,6 @@ body.pd-open .project-open { animation-play-state: paused; }
 .project-shot.is-portrait img {
   object-fit: contain;
   padding: var(--space-2xs) 0;
-  filter: drop-shadow(var(--shadow-media));
 }
 
 /* Designed cover art keeps its full composition, including text near the
@@ -826,13 +471,10 @@ body.pd-open .project-open { animation-play-state: paused; }
   margin: 0 auto;
   aspect-ratio: 1;
   border-radius: 22%;
-  box-shadow: var(--shadow-media);
 }
 
-/* An inset shadow rather than a themed wash. It has to be deep enough to
-   carry white text over a bright dashboard screenshot, so "subtle" here means
-   neutral and shadow-shaped, not faint — over Sip & Savor or the ledger a
-   genuinely light one leaves the title unreadable. */
+/* A solid nameplate across the foot of the cover. It is dark in both themes,
+   because the wordmarks on it were drawn for a dark ground. */
 .project-face {
   position: absolute;
   inset: 0;
@@ -840,10 +482,8 @@ body.pd-open .project-open { animation-play-state: paused; }
   flex-direction: column;
   justify-content: flex-end;
   gap: 2px;
-  padding: var(--space-md);
-  box-shadow:
-    inset 0 -80px 44px -30px rgba(6, 10, 20, 0.92),
-    inset 0 -170px 80px -60px rgba(6, 10, 20, 0.7);
+  padding: 0 var(--space-sm) var(--space-2xs);
+  background: linear-gradient(transparent 70%, rgb(13 9 22 / 0.9) 70%);
 }
 
 /* The card is just the mark; the meta line belongs to the opened view, where
@@ -925,9 +565,7 @@ body.pd-open .project-open { animation-play-state: paused; }
    The card's detail block is moved in here on open and moved back on close.
    -------------------------------------------------------------------------- */
 
-/* No panel — the content sits straight on the blurred page and uses the whole
-   screen. The dialog fills the viewport and stays transparent so the blur
-   behind it is the only surface. */
+/* No panel: the content sits straight on the scrim and uses the whole screen. */
 .pd {
   width: 100vw;
   max-width: none;
@@ -936,13 +574,8 @@ body.pd-open .project-open { animation-play-state: paused; }
   margin: 0;
   padding: 0;
   border: 0;
-  /* The scrim and the blur live on the dialog itself, not on ::backdrop.
-     A pseudo-element can't be handed to the Web Animations API everywhere,
-     and closing has to ramp the blur down on its own beat — last, once the
-     shot is already home. */
+  /* On the dialog, not ::backdrop, because closing fades it on its own beat. */
   background: var(--color-pd-scrim);
-  backdrop-filter: blur(26px) saturate(112%);
-  -webkit-backdrop-filter: blur(26px) saturate(112%);
   color: var(--color-foreground);
   overflow: hidden;
 }
@@ -958,16 +591,15 @@ body.pd-open .project-open { animation-play-state: paused; }
   z-index: 2;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface-raised);
-  color: var(--color-foreground);
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   cursor: pointer;
-  transition: border-color var(--dur-fast) var(--ease-out-expo);
+  box-shadow: var(--pixel-box), inset 0 calc(-1 * var(--px)) 0 var(--color-accent-lo);
 }
-.pd-close:hover { border-color: hsl(var(--theme-color) / 0.7); }
+.pd-close:hover { background: var(--color-accent-hover); }
 .pd-close svg { width: 18px; height: 18px; }
 
 /* Portrait first: shot, then stack, then buttons, then the text. The desktop
@@ -994,9 +626,10 @@ body.pd-open .project-open { animation-play-state: paused; }
 .pd-shot {
   aspect-ratio: 3 / 2;           /* same shape as the card it flies from */
   max-height: 26svh;             /* leave the description room on a phone */
-  border-radius: var(--radius-md);
   flex: 0 0 auto;
+  margin: var(--px);
   overflow: hidden;
+  box-shadow: var(--pixel-box);
   background:
     radial-gradient(70% 85% at 50% 10%, hsl(var(--theme-color) / 0.4), transparent 72%),
     hsl(var(--theme-color) / 0.12);
@@ -1038,8 +671,7 @@ body.pd-open .project-open { animation-play-state: paused; }
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   letter-spacing: 0.05em;
-  color: hsl(var(--theme-color) / 1);
-  filter: brightness(1.9);
+  color: var(--color-accent);
   margin: 4px 0 var(--space-sm);
 }
 
@@ -1217,7 +849,6 @@ body.pd-open .project-open { animation-play-state: paused; }
 .pd-text::-webkit-scrollbar { width: 6px; }
 .pd-text::-webkit-scrollbar-thumb {
   background: hsl(var(--theme-color) / 0.6);
-  border-radius: var(--radius-pill);
 }
 
 .pd .project-links { margin-top: 0; }
@@ -1232,6 +863,19 @@ body.pd-open .project-open { animation-play-state: paused; }
   .pd-left  { min-height: 0; }
   .pd-right { padding: 0; }
   .pd-shot  { max-height: none; }
+}
+
+/* A phone held sideways hasn't the height for a fixed layout with a scroller
+   inside it, so there the whole overlay scrolls instead. */
+@media (max-height: 30rem) {
+  .pd { overflow-y: auto; }
+  .pd-grid { height: auto; min-height: 100%; overflow: visible; padding-block: 1rem; }
+  .pd-text { overflow: visible; }
+  .pd-close { position: fixed; }
+}
+@media (max-height: 30rem) and (min-width: 36rem) {
+  .pd-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: start; gap: var(--space-md); padding-right: 5rem; }
+  .pd-shot { max-height: none; }
 }
 
 /* --------------------------------------------------------------------------
@@ -1251,10 +895,8 @@ body.pd-open .project-open { animation-play-state: paused; }
 
 .tags li {
   padding: 3px 10px;
-  border: 1px solid hsl(var(--theme-color) / 0.35);
-  border-radius: var(--radius-pill);
-  background: hsl(var(--theme-color) / 0.16);
-  font-family: var(--font-mono);
+  background: hsl(var(--theme-color) / 0.22);
+  border-left: var(--px) solid hsl(var(--theme-color));
   font-size: var(--text-xs);
   color: var(--color-foreground);
 }
@@ -1267,29 +909,21 @@ body.pd-open .project-open { animation-play-state: paused; }
   border-top: 1px solid var(--color-border);
 }
 
-.project-links a,
-.project-links button {
+.project-links a {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 44px;
+  margin: var(--px);
   padding: 0 var(--space-sm);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
   background: var(--color-surface-raised);
-  font-size: var(--text-sm);
-  font-weight: 500;
+  box-shadow: var(--pixel-box), inset 0 calc(-1 * var(--px)) 0 var(--color-border);
+  font-family: var(--font-heading);
+  font-size: 1.0625rem;
   color: var(--color-foreground);
-  cursor: pointer;
-  transition: border-color var(--dur-fast) var(--ease-out-expo),
-              background-color var(--dur-fast) var(--ease-out-expo);
 }
-
-.project-links a:hover,
-.project-links button:hover {
-  border-color: hsl(var(--theme-color) / 0.6);
-  background: hsl(var(--theme-color) / 0.2);
-}
+.project-links a:hover { --edge: var(--color-accent); }
+.project-links .is-private { font-size: var(--text-sm); color: var(--color-muted-foreground); }
 
 .project-links svg { width: 16px; height: 16px; flex: none; }
 .project-links a.is-live { color: var(--color-accent); }
@@ -1304,24 +938,15 @@ body.pd-open .project-open { animation-play-state: paused; }
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-top: 0;
-  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 .no-js .project-open {
   cursor: default;
-  animation: none;
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
 .no-js .project-open:hover { transform: none; }
 .no-js .project-detail > * + * { margin-top: var(--space-sm); }
 .no-js .brand { display: none; }   /* the card already shows the name */
 /* The overlay never opens, so it must not reserve space either. */
 .no-js .pd { display: none !important; }
-
-@media (prefers-reduced-motion: reduce) {
-  .project-open { animation: none; }
-  .project-open:hover { transform: none; }
-  .project-open:hover .project-shot img { transform: none; }
-}
 
 /* --------------------------------------------------------------------------
    8. Stack
@@ -1355,11 +980,8 @@ body.pd-open .project-open { animation-play-state: paused; }
 .rail:last-child { padding-bottom: 0; }
 
 .rail-label {
-  font-size: var(--text-xs);
-  font-family: var(--font-mono);
-  font-weight: 500;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 1.25rem;
+  font-weight: 600;
   color: var(--color-accent);
 }
 
@@ -1378,14 +1000,10 @@ body.pd-open .project-open { animation-play-state: paused; }
   gap: 0.5rem;
   padding: 0.5rem 0.875rem;
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
+  border-bottom: var(--px) solid var(--color-border);
   font-size: var(--text-sm);
   color: var(--color-muted-foreground);
   white-space: nowrap;
-  transition: color var(--dur-fast) var(--ease-out-expo),
-              border-color var(--dur-fast) var(--ease-out-expo),
-              background-color var(--dur-fast) var(--ease-out-expo);
 }
 
 /* Brand hexes are fixed, but half of them are near-black (Next, Vercel,
@@ -1407,7 +1025,7 @@ body.pd-open .project-open { animation-play-state: paused; }
 
 .logo:hover {
   color: var(--color-foreground);
-  border-color: color-mix(in srgb, var(--brand-use) 55%, transparent);
+  border-color: var(--brand-use);
   background: color-mix(in srgb, var(--brand-use) 9%, var(--color-surface));
 }
 
@@ -1415,7 +1033,7 @@ body.pd-open .project-open { animation-play-state: paused; }
   .rail { grid-template-columns: 9rem minmax(0, 1fr); gap: var(--space-md); }
   /* Side by side, the label should read level with the first row of chips —
      half a chip's height less half its own. */
-  .rail-label { padding-top: 14px; }
+  .rail-label { padding-top: 6px; }
 }
 
 /* On a portrait phone the full-size chips fit two or three to a line and wrap
@@ -1435,96 +1053,15 @@ body.pd-open .project-open { animation-play-state: paused; }
    9. Contact
    -------------------------------------------------------------------------- */
 
-/* A machined plate: fine brush grain running off-axis, a broad falloff from
-   the lit corner to the shaded one, and a milled lip top and bottom. The
-   grain is drawn, not an image — an 8px repeating gradient tiles for free. */
 .contact-card {
-  position: relative;
-  padding: clamp(2rem, 6vw, 4rem);
-  border: 1px solid var(--metal-edge);
-  border-radius: var(--radius-lg);
-  background:
-    repeating-linear-gradient(101deg,
-      var(--metal-grain-a) 0 1px,
-      var(--metal-grain-b) 1px 2px,
-      transparent 2px 4px),
-    linear-gradient(152deg, var(--metal-hi), transparent 34%),
-    linear-gradient(152deg, transparent 58%, var(--metal-lo)),
-    radial-gradient(120% 140% at 8% 0%, var(--color-grad-a), transparent 58%),
-    var(--metal-base);
-  box-shadow:
-    inset 0 1px 0 var(--metal-lip),
-    inset 0 -1px 0 var(--metal-lip-lo),
-    var(--shadow-card);
-  overflow: hidden;
+  margin: var(--px);
+  padding: clamp(1.5rem, 5vw, 3.5rem);
+  background: var(--color-surface);
+  box-shadow: var(--pixel-box), inset 0 0 0 var(--px) var(--color-border);
 }
-
-/* Registering these makes them interpolable. Unregistered custom properties
-   are swapped, not animated, so the highlight used to jump straight back to
-   its resting spot the moment the pointer left while the tilt eased. Browsers
-   without @property still get the eased tilt, just an instant sheen. */
-@property --mx { syntax: "<percentage>"; inherits: true; initial-value: 100%; }
-@property --my { syntax: "<percentage>"; inherits: true; initial-value: 0%; }
-@property --rx { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
-@property --ry { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
-
-/* Tilt is set from script.js; the default is flat, so with JS off the card is
-   simply a still plate rather than a broken one.
-   The card is also a .reveal, and `.reveal.is-visible` sets its own transform
-   to slide the card in — so this has to outrank that pair to survive the
-   entrance. Both classes are named rather than relying on source order. */
-.contact-card.reveal.is-visible {
-  transform: perspective(1100px) rotateX(var(--rx)) rotateY(var(--ry));
-  /* Slower than the site's --dur-slow on purpose: this is a plate settling,
-     and 420ms still reads as a snap at this distance. */
-  /* One transition, three speeds. --follow is set by the classes below; with
-     neither of them the settle applies, which is the leave case. */
-  transition: transform var(--follow, var(--dur-settle)) var(--ease-settle),
-              --mx var(--follow, var(--dur-settle)) var(--ease-settle),
-              --my var(--follow, var(--dur-settle)) var(--ease-settle);
-}
-
-/* Arriving: the highlight is somewhere else entirely when the pointer lands,
-   so it travels across the plate to meet it rather than teleporting. Every
-   move retargets, so it keeps chasing the cursor the whole way. */
-.contact-card.reveal.is-arriving { --follow: var(--dur-arrive); }
-
-/* Caught up: no duration at all, so the highlight is exactly under the
-   pointer. Any lag here reads as the sheen dragging behind rather than
-   sitting on the surface. */
-.contact-card.reveal.is-tracking { --follow: 0s; }
-
-/* The specular highlight. Parked top-centre so it still reads as lit before
-   anything has moved, and on touch, where it never will. */
-.contact-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(30% 44% at var(--mx) var(--my),
-                              var(--metal-sheen), transparent 70%);
-  pointer-events: none;
-}
-
-/* Above the sheen, or the highlight washes over the type. */
-.contact-card > * { position: relative; z-index: 1; }
-
-.contact-card h2 {
-  font-size: clamp(1.75rem, 4.5vw, 2.75rem);
-  max-width: 18ch;
-  margin-block: var(--space-sm) var(--space-md);
-}
-
-.contact-card p {
-  max-width: 54ch;
-  color: var(--metal-text);
-}
-
-.contact-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-  margin-top: var(--space-lg);
-}
+.contact-card h2 { max-width: 18ch; margin-bottom: var(--space-sm); font-size: clamp(1.75rem, 4.5vw, 2.75rem); }
+.contact-card p { max-width: 54ch; color: var(--color-muted-foreground); }
+.contact-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-md); }
 
 /* --------------------------------------------------------------------------
    10. Footer
@@ -1595,13 +1132,6 @@ body.pd-open .project-open { animation-play-state: paused; }
   }
 
   .reveal { opacity: 1; transform: none; }
-  .project-open:hover { transform: none; }
-  body::before, body::after { animation: none; }
-  .hero h1 .accent { background-size: 100% 2px; }
-  /* The plate keeps its finish; it just stops moving. script.js checks the
-     same setting and never binds, so nothing sets --rx / --ry either. */
-  .contact-card.reveal.is-visible { transform: none; }
-
 }
 
 /* --------------------------------------------------------------------------
@@ -1610,7 +1140,6 @@ body.pd-open .project-open { animation-play-state: paused; }
 
 @media print {
   body { background: #fff; color: #000; }
-  body::before, body::after,
   .site-header, .contact-actions, .cue { display: none; }
   .project, .logo, .contact-card { border: 1px solid #ccc; box-shadow: none; }
   .reveal { opacity: 1; transform: none; }
@@ -1623,24 +1152,18 @@ body.pd-open .project-open { animation-play-state: paused; }
 .cue-inner {
   display: flex; align-items: center; gap: var(--space-sm);
 }
-.cue-index { font: 0.6875rem var(--font-mono); color: var(--color-accent); }
-.cue-line {
-  flex: 1; height: 1px;
-  background: var(--color-border);
+.cue-index { font: 600 1.25rem var(--font-heading); color: var(--color-muted-foreground); }
+.cue-line { flex: 1; height: var(--px); background: var(--color-border); }
+.cue-text { font-family: var(--font-heading); font-size: clamp(1.75rem, 4vw, 2.5rem); font-weight: 700; line-height: 1.1; color: var(--color-foreground); white-space: nowrap; }
+.cue-note { color: var(--color-muted-foreground); }
+@media (max-width: 46rem) {
+  .cue-inner { flex-wrap: wrap; }
+  .cue-note { flex-basis: 100%; font-size: var(--text-sm); }
 }
-.cue-text {
-  font-family: var(--font-mono); font-size: var(--text-xs);
-  font-weight: 500; line-height: 1.65;
-  letter-spacing: 0.12em; text-transform: uppercase;
-  color: var(--color-foreground);
-  white-space: nowrap;
-}
-.cue-note { font-size: var(--text-xs); color: var(--color-muted-foreground); }
-@media (max-width: 30rem) { .cue-note { display: none; } }
 .cue-arrow {
   width: 16px; height: 16px; flex: none;
   color: var(--color-accent);
-  animation: cue-bob 2.2s var(--ease-out-expo) infinite;
+  animation: cue-bob 1.2s steps(2) infinite;
 }
 @keyframes cue-bob {
   0%, 100% { transform: translateY(-2px); opacity: 0.6; }
@@ -1688,3 +1211,154 @@ body.pd-open .project-open { animation-play-state: paused; }
   .site-nav .nav-hide-xs { display: none; }
 }
 
+
+
+/* --------------------------------------------------------------------------
+   16. Game mode
+   The page stays laid out underneath but hidden, so its cards can still open
+   their dialogs and scroll position survives the round trip.
+   -------------------------------------------------------------------------- */
+
+.game-on { overflow: hidden; }
+.game-on body > :is(header, main, footer, .skip-link) { visibility: hidden; }
+
+.game {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: #0D0916;
+  color: #F6EEDF;
+  color-scheme: dark;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.game-view { display: block; width: 100%; height: 100%; touch-action: none; image-rendering: pixelated; }
+.game-view:focus-visible { outline: 0; }   /* it fills the screen; there is nothing else to be on */
+
+.game-top {
+  position: absolute;
+  inset: var(--space-xs) var(--space-xs) auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.game-top .btn { pointer-events: auto; }
+.game-count, .game-prompt, .game-banner {
+  font-family: var(--font-heading);
+  background: rgb(13 9 22 / 0.86);
+}
+.game-count { margin-left: var(--px); padding: 0.5rem var(--space-xs); }
+
+.game-banner {
+  position: absolute;
+  top: 5rem;
+  left: 50%;
+  display: grid;
+  gap: 0.125rem;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  padding: var(--space-xs) var(--space-md);
+  text-align: center;
+  border-block: var(--px) solid #FFC44D;
+  opacity: 0;
+  translate: -50% -0.5rem;
+  transition: opacity var(--dur-mid), translate var(--dur-mid);
+  pointer-events: none;
+}
+.game-banner.is-on { opacity: 1; translate: -50% 0; }
+.game-banner strong { font-size: 1.75rem; line-height: 1.1; color: #FFC44D; }
+
+/* On a phone held sideways, tuck it between the counter and the exit. */
+@media (max-height: 30rem) {
+  .game-banner { top: var(--space-2xs); padding: 0.25rem var(--space-sm); }
+  .game-banner strong { font-size: 1.25rem; }
+  .game-banner span { display: none; }
+}
+
+.game-prompt {
+  position: absolute;
+  bottom: var(--space-md);
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  padding: var(--space-2xs) var(--space-sm);
+  font-size: 1.125rem;
+  text-align: center;
+  pointer-events: none;
+}
+.game-prompt kbd { padding: 0 0.5rem; margin-right: 0.25rem; font: inherit; font-weight: 700; background: #FFC44D; color: #2A1708; }
+
+/* Thumb controls: hidden until there is a thumb. */
+.game-stick, .game-act { display: none; }
+.game-stick {
+  position: absolute;
+  left: 1.5rem;
+  bottom: 2rem;
+  width: 120px;
+  height: 120px;
+  border: var(--px) solid rgb(246 238 223 / 0.4);
+  border-radius: 50%;
+  background: rgb(13 9 22 / 0.35);
+  place-items: center;
+  pointer-events: none;
+}
+.game-stick i { width: 52px; height: 52px; border-radius: 50%; background: rgb(246 238 223 / 0.75); }
+.game-act {
+  position: absolute;
+  right: 1.75rem;
+  bottom: 2.75rem;
+  width: 88px;
+  height: 88px;
+  padding: 0;
+  border: var(--px) solid #0D0916;
+  border-radius: 50%;
+  background: #FFC44D;
+  color: #2A1708;
+  font: 700 1.25rem var(--font-heading);
+  box-shadow: inset 0 -6px 0 #C2741F;
+  touch-action: manipulation;
+}
+.game-act:disabled { opacity: 0.4; }
+.game-act:active:not(:disabled) { box-shadow: none; }
+.game.has-touch .game-stick { display: grid; }
+.game.has-touch .game-act { display: block; }
+.game.has-touch .game-prompt { bottom: 11.5rem; }
+.game.has-touch .game-prompt kbd { display: none; }
+@media (pointer: coarse) {
+  .game .game-stick { display: grid; }
+  .game .game-act { display: block; }
+  .game .game-prompt { bottom: 11.5rem; }
+  .game .game-prompt kbd { display: none; }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  .game .game-prompt { bottom: var(--space-sm); }
+  .game .game-stick, .game .game-act { bottom: 1.25rem; }
+}
+
+.game-talk {
+  width: min(40rem, calc(100% - 2rem));
+  margin: auto auto 2rem;
+  padding: var(--space-md);
+  border: 0;
+  background: var(--color-surface);
+  color: var(--color-foreground);
+  box-shadow: var(--pixel-box), inset 0 0 0 var(--px) var(--color-border);
+  user-select: text;
+  -webkit-user-select: text;
+}
+.game-talk[open] { display: flex; gap: var(--space-md); }
+.game-talk::backdrop { background: rgb(13 9 22 / 0.5); }
+.talk-face {
+  flex: none;
+  width: 80px;
+  height: 80px;
+  background: var(--color-muted) url('game/atlas.png?v=1') -720px -320px / 1280px 640px;
+  image-rendering: pixelated;
+}
+.talk-body { min-width: 0; }
+.talk-body h2 { margin-bottom: 0.25rem; font-size: 1.5rem; color: var(--color-accent); }
+.talk-links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs); margin-block: var(--space-sm) var(--space-2xs); }
+.talk-links .btn { padding-inline: var(--space-2xs); font-size: min(var(--text-sm), 3.3vw); }
+@media (max-width: 34rem) { .talk-face { width: 48px; height: 48px; background-size: 768px 384px; background-position: -432px -192px; } .game-talk[open] { gap: var(--space-sm); padding: var(--space-sm); } }

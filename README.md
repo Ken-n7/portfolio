@@ -1,4 +1,6 @@
-# Music credits
+# Credits
+
+## Music
 
 The demo videos on the portfolio use music by Kevin MacLeod from
 [Incompetech](https://incompetech.com), licensed under
@@ -14,3 +16,12 @@ Each track is excerpted, faded in and out, and mixed beneath the narration.
 
 "Track title" Kevin MacLeod (incompetech.com). Licensed under Creative Commons:
 By Attribution 4.0 License. The credit is also embedded in each MP4's metadata.
+
+## Art, fonts and maps
+
+- Museum sprites and the birds on the BirdLens cover: [Ninja Adventure](https://pixel-boy.itch.io/ninja-adventure-asset-pack)
+  by Pixel-boy and AAA (CC0).
+- Headings: [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans) (OFL), subset, with a wider gap in the
+  capital C so it doesn't read as a G. Text: Commissioner (OFL).
+- Run Flyover cover: map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors via
+  OpenMapTiles and OpenFreeMap, elevation from Mapzen / AWS Terrain Tiles.

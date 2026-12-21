@@ -86,7 +86,7 @@
     }
     // Keep the browser UI (mobile address bar) in step with the page.
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'dark' ? '#171918' : '#F6F8FB');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#17111F' : '#EAD9B5');
   }
 
   if (toggle) {
@@ -153,7 +153,8 @@
        first frame is indistinguishable from the grid, and lands exactly on
        .pd-shot, so the last frame is indistinguishable from the overlay. */
     function fly(fromEl, toEl, sourceCard, reverse) {
-      if (reduced) return null;
+      /* In game mode the grid is hidden, so there is no card to fly from. */
+      if (reduced || docEl.classList.contains('game-on')) return null;
       var from = fromEl.getBoundingClientRect();
       var to = toEl.getBoundingClientRect();
       if (!from.width || !to.width) return null;
@@ -177,11 +178,11 @@
       pd.classList.add('is-flying');
       if (sourceCard) sourceCard.classList.add('is-source');
 
-      var frame = function (r, radius) {
+      var frame = function (r) {
         return { top: r.top + 'px', left: r.left + 'px',
-                 width: r.width + 'px', height: r.height + 'px', borderRadius: radius };
+                 width: r.width + 'px', height: r.height + 'px' };
       };
-      var anim = clone.animate([frame(from, '20px'), frame(to, '14px')],
+      var anim = clone.animate([frame(from), frame(to)],
         { duration: reverse ? FLY_MS - 90 : FLY_MS, easing: FLY_EASE, fill: 'both' });
 
       currentFly = anim;
@@ -238,8 +239,8 @@
     }
 
     /* The scrim ramps rather than snapping. On the way out it waits until the
-       shot is already back in the grid, so the blur lifts off a page that is
-       whole again. */
+       shot is already back in the grid, so it lifts off a page that is whole
+       again. */
     /* showModal alone doesn't stop the page behind from scrolling, but
        overflow:hidden reclaims the scrollbar's strip and shifts the whole
        layout. Measure what locking actually cost and give it straight back as
@@ -258,15 +259,14 @@
     }
 
     var CLEAR = 'rgba(0, 0, 0, 0)';
-    var BLURRED = 'blur(26px) saturate(112%)';
     var scrimAnim = null;
 
     function scrim(on) {
       if (reduced) return Promise.resolve();
       if (scrimAnim) scrimAnim.cancel();
       var lit = getComputedStyle(pd).backgroundColor;   // resolves the live theme
-      var a = { backgroundColor: lit, backdropFilter: BLURRED, webkitBackdropFilter: BLURRED };
-      var b = { backgroundColor: CLEAR, backdropFilter: 'blur(0px)', webkitBackdropFilter: 'blur(0px)' };
+      var a = { backgroundColor: lit };
+      var b = { backgroundColor: CLEAR };
       scrimAnim = pd.animate(on ? [b, a] : [a, b],
         { duration: on ? 360 : 290, easing: on ? EASE : 'cubic-bezier(0.33, 0, 0.5, 1)', fill: 'both' });
       return scrimAnim.finished.catch(function () {});
@@ -356,7 +356,7 @@
         if (!anim) return scrim(false).then(done);
 
         return anim.finished.catch(function () {}).then(function () {
-          // The card is back in its slot before the blur starts lifting, so
+          // The card is back in its slot before the scrim starts lifting, so
           // the grid is never seen with a hole in it. Blanking the panel in
           // the same batch keeps the overlay's copy of the shot from painting
           // again at the position it opened in.
@@ -432,70 +432,32 @@
     });
   }
 
-  /* ---- 5. Hero underline draws itself in on load ---------------------- */
+  /* ---- 5. Site mode / game mode ---------------------------------------
+     #game in the address bar is the switch, so the header link, the back
+     button and a shared link all work the same way. The museum's code is
+     only fetched the first time someone asks for it. */
 
-  var accent = document.querySelector('.hero h1 .accent');
-  if (accent && !reduced) {
-    requestAnimationFrame(function () { accent.style.setProperty('--u', '100%'); });
-  } else if (accent) {
-    accent.style.setProperty('--u', '100%');
+  var gameScript = null;
+
+  function syncMode() {
+    var wanted = location.hash === '#game';
+    if (!wanted) {
+      if (window.Museum) window.Museum.stop();
+      return;
+    }
+    if (window.Museum) { window.Museum.start(reduced); return; }
+    if (gameScript) return;                    // already on its way
+    gameScript = document.createElement('script');
+    gameScript.src = 'game/game.js?v=1';
+    gameScript.onload = syncMode;
+    gameScript.onerror = function () {         // offline: stay on the site, allow a retry
+      gameScript.remove();
+      gameScript = null;
+      history.replaceState(null, '', location.pathname + location.search);
+    };
+    document.head.appendChild(gameScript);
   }
 
-  /* ---- 6. The contact plate catches the light -------------------------
-     Sheen and tilt both follow the pointer. Fine pointers only: a finger
-     would leave the highlight stranded wherever it happened to lift, and
-     the tilt would fight the scroll. */
-
-  var plate = document.querySelector('.contact-card');
-
-  if (plate && !reduced && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    var tiltFrame = 0;
-    var arrival = 0;
-
-    /* Read from the stylesheet so the two live in one place. */
-    var ARRIVE = parseFloat(getComputedStyle(plate).getPropertyValue('--dur-arrive')) || 520;
-
-    /* The highlight rests on the far side of the plate, so on entry it crosses
-       to meet the pointer instead of appearing under it. Once it has had time
-       to arrive, the lag drops to the tracking speed. */
-    plate.addEventListener('pointerenter', function () {
-      plate.classList.remove('is-tracking');
-      plate.classList.add('is-arriving');
-      clearTimeout(arrival);
-      arrival = setTimeout(function () {
-        plate.classList.remove('is-arriving');
-        plate.classList.add('is-tracking');
-      }, ARRIVE);
-    });
-
-    plate.addEventListener('pointermove', function (e) {
-      if (tiltFrame) return;                 // one update per frame, no more
-      var px = e.clientX, py = e.clientY;
-      tiltFrame = requestAnimationFrame(function () {
-        tiltFrame = 0;
-        /* Measured inside the frame so a move never forces a sync layout. */
-        var r = plate.getBoundingClientRect();
-        var x = (px - r.left) / r.width;
-        var y = (py - r.top) / r.height;
-        plate.style.setProperty('--mx', (x * 100).toFixed(1) + '%');
-        plate.style.setProperty('--my', (y * 100).toFixed(1) + '%');
-        /* Small angles on purpose. Past about 4deg the type starts to skew
-           and the plate reads as a gimmick instead of a surface. */
-        plate.style.setProperty('--ry', ((x - 0.5) * 6).toFixed(2) + 'deg');
-        plate.style.setProperty('--rx', ((0.5 - y) * 4).toFixed(2) + 'deg');
-      });
-    });
-
-    plate.addEventListener('pointerleave', function () {
-      if (tiltFrame) { cancelAnimationFrame(tiltFrame); tiltFrame = 0; }
-      clearTimeout(arrival);
-      /* Both classes off, so the transition falls back to the slow settle. */
-      plate.classList.remove('is-arriving');
-      plate.classList.remove('is-tracking');
-      plate.style.removeProperty('--rx');
-      plate.style.removeProperty('--ry');
-      plate.style.removeProperty('--mx');
-      plate.style.removeProperty('--my');
-    });
-  }
+  window.addEventListener('hashchange', syncMode);
+  syncMode();
 })();
