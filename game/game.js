@@ -48,9 +48,9 @@
     var slots = [mainCount, sideCount].map(function (count, side) {
       var room = rooms[side + 1], list = [];
       for (var i = 0; i < count; i++) {
-        var x = room.x + 1.25 + (i % cols[side]) * 5, y = room.y + (i < cols[side] ? 0.4 : 6.2);
-        list.push({ x: x, y: y, useX: x + 1.75, useY: y + 3.9 });
-        blocks.push({ x: x, y: y + 1.5, w: 3.5, h: 1.5 });
+        var x = room.x + 1.5 + (i % cols[side]) * 5, y = room.y + (i < cols[side] ? 0.5 : 6.7);
+        list.push({ x: x, y: y, useX: x + 1.5, useY: y + 3.4 });
+        blocks.push({ x: x, y: y + 1.5, w: 3, h: 1 });
       }
       for (var c = 0; c < cols[side]; c++) props.push({ kind: 'brazier', x: room.x + 5 + c * 5, y: room.y + 2.4 });
       return list;
@@ -68,8 +68,8 @@
     props.forEach(function (p) { blocks.push({ x: p.x + 0.05, y: p.y - 0.75, w: 0.9, h: 0.7 }); });
     var ken = { x: mid, y: 6.2 };
     blocks.push({ x: ken.x - 0.5, y: ken.y - 0.6, w: 1, h: 1.1 });
-    var posts = [{ x: lobby.x + 0.6, y: 6.4 }, { x: end - 4.5, y: 6.4 }];
-    posts.forEach(function (p) { blocks.push({ x: p.x + 1.65, y: p.y - 0.4, w: 0.6, h: 0.4 }); });
+    var posts = [{ x: lobby.x + 0.6, y: 6.4 }, { x: end - 4.1, y: 6.4 }];
+    posts.forEach(function (p) { blocks.push({ x: p.x + 1.55, y: p.y - 0.4, w: 0.4, h: 0.4 }); });
 
     return { w: w, h: ROWS, floor: floor, rooms: rooms, gates: gates, slots: slots, blocks: blocks,
              props: props, posts: posts, ken: ken, spawn: { x: mid, y: 9.4 } };
@@ -100,7 +100,7 @@
     gateShut: [0, 48, 16, 16], gateOpen: [16, 48, 16, 16], crate: [32, 48, 16, 24], brazier: [48, 48, 16, 24],
     flame: [64, 48, 12, 16], plant: [112, 48, 16, 24], statue: [128, 48, 16, 32], chest: [144, 48, 20, 16],
     skull: [164, 48, 16, 10], player: [0, 80, 20, 24], ken: [0, 104, 20, 24], cat: [0, 128, 20, 16],
-    stand: [128, 128, 56, 48]
+    stand: [128, 128, 48, 40]
   };
   var NEON = ['#e0444f', '#8b68ff', '#4fc4cc'];
   var INK = '#0b0a10';
@@ -175,7 +175,7 @@
     glow = makeGlow(); ring = makeRing();
     atlas = new Image();
     atlas.onload = function () { ground = paintGround(); };
-    atlas.src = 'game/atlas.png?v=3';
+    atlas.src = 'game/atlas.png?v=5';
     listen();
   }
 
@@ -208,8 +208,8 @@
     c.width = 22; c.height = 10;
     for (var y = 0; y < 10; y++) for (var x = 0; x < 22; x++) {
       var d = Math.hypot((x - 10.5) / 10.5, (y - 4.5) / 4.5);
-      if (d > 1.02 || d < 0.7) continue;
-      g.fillStyle = d > 0.86 ? '#2f9a55' : '#58e08a';
+      if (d > 1.02 || d < 0.84) continue;
+      g.fillStyle = '#4fc97c';
       g.fillRect(x, y, 1, 1);
     }
     return c;
@@ -234,25 +234,25 @@
     var x, y, n;
     for (y = 0; y < map.h; y++) for (x = 0; x < map.w; x++) {
       if (!open(x, y)) continue;
-      /* Mostly plain slabs, with the odd worn, cracked or grated one. */
+      /* Mostly plain slabs, with a paler or worn one here and there. */
       n = ((x * 73856093) ^ (y * 19349663)) >>> 3 & 31;
-      tile(n < 17 ? 0 : n < 23 ? 1 : n < 27 ? 2 : n < 29 ? 3 : 4, x, y);
+      tile(n < 21 ? 0 : n < 25 ? 3 : n < 28 ? 1 : n < 30 ? 4 : 2, x, y);
     }
     map.gates.forEach(function (t) { if (!t.shut) g.drawImage(atlas, 16, 48, T, T, t.x * T, t.y * T, T, T); });
-    g.fillStyle = 'rgba(6,5,12,0.5)';          // shadows fall down and to the right
+    g.fillStyle = 'rgba(6,5,12,0.35)';          // shadows fall down and to the right
     for (y = 0; y < map.h; y++) for (x = 0; x < map.w; x++) {
       if (!open(x, y)) continue;
-      if (!open(x, y - 1)) g.fillRect(x * T, y * T + 8, T, 5);
-      if (!open(x - 1, y)) g.fillRect(x * T, y * T + (open(x, y - 1) ? 0 : 13), 5, T - (open(x, y - 1) ? 0 : 13));
+      if (!open(x, y - 1)) g.fillRect(x * T, y * T + 8, T, 4);
+      if (!open(x - 1, y)) g.fillRect(x * T, y * T + (open(x, y - 1) ? 0 : 12), 3, T - (open(x, y - 1) ? 0 : 12));
     }
     for (y = 0; y < map.h; y++) for (x = 0; x < map.w; x++) {
       if (!wall(x, y)) continue;
       var r = map.rooms[0], step = x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
-      tile(step ? 7 : 5, x, y);
+      tile(step ? 7 : (x * 7 + y * 3) % 4 ? 5 : 8, x, y);
       if (!wall(x, y + 1)) g.drawImage(atlas, 96, roomAt(x) * T, T, 8, x * T, (y + 1) * T, T, 8);
     }
     map.gates.forEach(function (t) { if (t.shut) g.drawImage(atlas, 0, 48, T, T, t.x * T, t.y * T, T, T); });
-    [[map.rooms[0].x + 3.4, 10.6], [map.rooms[1].x + 3, 8.1], [map.rooms[2].x + map.rooms[2].w - 4, 7.4]].forEach(function (p) {
+    [[map.rooms[0].x + 3.4, 10.6], [map.rooms[1].x + map.rooms[1].w / 2, 12.3], [map.rooms[2].x + map.rooms[2].w - 4, 7.4]].forEach(function (p) {
       var a = ATLAS.skull;
       g.drawImage(atlas, a[0], a[1], a[2], a[3], Math.round(p[0] * T), Math.round(p[1] * T), a[2], a[3]);
     });
@@ -296,16 +296,16 @@
       if (joy.id !== null || e.clientX > innerWidth * 0.6) return;
       joy.id = e.pointerId; joy.ox = e.clientX; joy.oy = e.clientY;
       canvas.setPointerCapture(e.pointerId);
-      stick.style.left = e.clientX - 60 + 'px';
-      stick.style.top = e.clientY - 60 + 'px';
+      stick.style.left = e.clientX - 50 + 'px';
+      stick.style.top = e.clientY - 50 + 'px';
       stick.style.bottom = 'auto';
     });
     canvas.addEventListener('pointermove', function (e) {
       if (e.pointerId !== joy.id) return;
-      var dx = e.clientX - joy.ox, dy = e.clientY - joy.oy, d = Math.hypot(dx, dy), k = d > 40 ? 40 / d : 1;
+      var dx = e.clientX - joy.ox, dy = e.clientY - joy.oy, d = Math.hypot(dx, dy), k = d > 33 ? 33 / d : 1;
       knob.style.transform = 'translate(' + dx * k + 'px,' + dy * k + 'px)';
-      joy.x = d < 8 ? 0 : dx * k / 40;
-      joy.y = d < 8 ? 0 : dy * k / 40;
+      joy.x = d < 8 ? 0 : dx * k / 33;
+      joy.y = d < 8 ? 0 : dy * k / 33;
     });
     ['pointerup', 'pointercancel'].forEach(function (n) {
       canvas.addEventListener(n, function (e) { if (e.pointerId === joy.id) dropStick(); });
@@ -397,7 +397,7 @@
     dpr = Math.min(window.devicePixelRatio || 1, 3);
     canvas.width = Math.round(root.clientWidth * dpr);
     canvas.height = Math.round(root.clientHeight * dpr);
-    scale = Math.max(2, Math.round(Math.min(canvas.width, canvas.height) / (T * 13)));
+    scale = Math.max(2, Math.round(Math.min(canvas.width, canvas.height) / (T * 15.2)));   // about 15 tiles across the short side
   }
 
   function rect(color, x, y, w, h) { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); }
@@ -416,53 +416,52 @@
 
   function blob(x, y, w) { rect('rgba(6,5,12,0.45)', x - w, y - 2, w * 2, 3); rect('rgba(6,5,12,0.45)', x - w + 2, y - 3, w * 2 - 4, 5); }
 
-  /* Flat, hard shadow thrown down and to the right. */
-  function cast(x, y, w, reach) {
-    ctx.fillStyle = 'rgba(6,5,12,0.5)';
-    ctx.beginPath();
-    ctx.moveTo(x + 1, y); ctx.lineTo(x + 1 + reach, y + reach * 0.6); ctx.lineTo(x + w + reach, y + reach * 0.6);
-    ctx.lineTo(x + w + reach, y - reach * 0.6); ctx.lineTo(x + w, y - reach * 1.2); ctx.lineTo(x + w, y);
-    ctx.fill();
-  }
+  /* A quiet shadow on the floor just in front of something. */
+  function cast(x, y, w) { rect('rgba(6,5,12,0.3)', x, y, w, 3); }
 
   /* The four corner ticks that mean "this one". */
   function brackets(x, y, w, h) {
-    [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]].forEach(function (c) {
-      [[INK, 1], ['#ffffff', 0]].forEach(function (p) {
-        var px = c[0], py = c[1], o = p[1];
-        rect(p[0], Math.min(px, px + c[2] * 7) - o, Math.min(py, py + c[3] * 2) - o, 7 + o * 2, 2 + o * 2);
-        rect(p[0], Math.min(px, px + c[2] * 2) - o, Math.min(py, py + c[3] * 7) - o, 2 + o * 2, 7 + o * 2);
+    [[INK, 1], ['#ffffff', 0]].forEach(function (p) {
+      [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]].forEach(function (c) {
+        var o = p[1];
+        rect(p[0], Math.min(c[0], c[0] + c[2] * 4) - o, c[1] - o, 5 + o * 2, 1 + o * 2);
+        rect(p[0], c[0] - o, Math.min(c[1], c[1] + c[3] * 4) - o, 1 + o * 2, 5 + o * 2);
       });
     });
   }
 
   function drawStand(t, bob) {
     var x = Math.round(t.slot.x * T), y = Math.round(t.slot.y * T);
-    cast(x + 8, y + 47, 40, 10);
-    ctx.globalAlpha = t === near ? 0.3 : 0.14;   // the screen lights the floor in front of it
+    cast(x + 4, y + 40, 40);
+    ctx.globalAlpha = t === near ? 0.22 : 0.1;   // the screen lights the floor in front of it
     ctx.fillStyle = t.tint;
-    ctx.beginPath(); ctx.moveTo(x + 8, y + 47); ctx.lineTo(x + 48, y + 47); ctx.lineTo(x + 56, y + 62); ctx.lineTo(x, y + 62); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x + 5, y + 40); ctx.lineTo(x + 43, y + 40); ctx.lineTo(x + 49, y + 52); ctx.lineTo(x - 1, y + 52); ctx.fill();
     ctx.globalAlpha = 1;
-    sprite('stand', x + 28, y + 48);
-    if (t.art) ctx.drawImage(t.art, x + 6, y + 5, 44, 28);
-    if (seen[t.id]) {
-      rect(INK, x + 44, y - 2, 11, 10); rect('#58e08a', x + 45, y - 1, 9, 8);
-      [[47, 3], [48, 4], [49, 3], [50, 2], [51, 1]].forEach(function (p) { rect(INK, x + p[0], y + p[1], 1, 2); });
+    sprite('stand', x + 24, y + 40);
+    rect(NEON[roomAt(t.slot.x)], x + 5, y + 37, 38, 1);
+    if (t.art) {
+      ctx.imageSmoothingEnabled = true;          // shrinking a picture, not enlarging a sprite
+      ctx.drawImage(t.art, x + 2, y + 2, 44, 28);
+      ctx.imageSmoothingEnabled = false;
     }
-    if (t === near) brackets(x - 3 - bob, y - 4 - bob, 62 + bob * 2, 54 + bob * 2);
+    if (seen[t.id]) {
+      rect(INK, x + 40, y - 3, 9, 8); rect('#58e08a', x + 41, y - 2, 7, 6);
+      [[42, 1], [43, 2], [44, 1], [45, 0], [46, -1]].forEach(function (p) { rect(INK, x + p[0], y + p[1], 1, 1); });
+    }
+    if (t === near) brackets(x - 3 - bob, y - 3 - bob, 53 + bob * 2, 45 + bob * 2);
   }
 
   function drawPost(p, text, left) {
     var x = Math.round(p.x * T), y = Math.round(p.y * T);
-    blob(x + 31, y, 6);
-    rect(INK, x + 28, y - 12, 6, 12); rect('#574329', x + 29, y - 12, 4, 11);
-    rect(INK, x, y - 27, 62, 16);
-    rect('#af9879', x + 1, y - 26, 60, 14); rect('#574329', x + 2, y - 25, 59, 13); rect('#695238', x + 2, y - 25, 58, 11);
-    ctx.font = '600 8px "Pixelify Sans", monospace';
+    cast(x + 26, y - 1, 5);
+    rect('#2b1d12', x + 26, y - 11, 4, 11); rect('#6a5034', x + 27, y - 11, 2, 10);
+    rect('#2b1d12', x, y - 23, 56, 13);
+    rect('#93744f', x + 1, y - 22, 54, 1); rect('#6a5034', x + 1, y - 21, 54, 9); rect('#54402a', x + 1, y - 12, 54, 1);
+    ctx.font = '500 7px "Pixelify Sans", monospace';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = INK; ctx.fillText(text, x + (left ? 35 : 27), y - 18.5);
-    ctx.fillStyle = '#fff'; ctx.fillText(text, x + (left ? 35 : 27), y - 19.5);
-    for (var i = 0; i < 4; i++) rect(NEON[left ? 1 : 2], left ? x + 4 + i : x + 57 - i, y - 20 - i, 1, i * 2 + 1);
+    ctx.fillStyle = '#2b1d12'; ctx.fillText(text, x + (left ? 31 : 25), y - 15.5);
+    ctx.fillStyle = '#fff'; ctx.fillText(text, x + (left ? 31 : 25), y - 16.5);
+    for (var i = 0; i < 3; i++) rect(NEON[left ? 1 : 2], left ? x + 4 + i : x + 51 - i, y - 17 - i, 1, i * 2 + 1);
   }
 
   function draw() {
@@ -480,7 +479,7 @@
     /* Firelight pools on the floor and barely tints what stands in it, so the
        outlines and dark colours stay dark. */
     var fires = map.props.filter(function (p) { return p.kind === 'brazier'; }).map(function (p, i) {
-      return [Math.round(p.x * T) + 8, Math.round(p.y * T) - 20, i];
+      return [Math.round(p.x * T) + 8, Math.round(p.y * T) - 14, i];
     });
     var light = function (strength) {
       ctx.globalCompositeOperation = 'lighter';
@@ -497,14 +496,14 @@
     /* Everything standing on the floor, back to front. */
     var layer = [];
     things.forEach(function (t) {
-      if (t.slot) layer.push([t.slot.y + 2.9, function () { drawStand(t, bob); }]);
+      if (t.slot) layer.push([t.slot.y + 2.5, function () { drawStand(t, bob); }]);
     });
     map.props.forEach(function (p, i) {
       var a = ATLAS[p.kind], x = Math.round(p.x * T), y = Math.round(p.y * T);
       layer.push([p.y, function () {
-        cast(x + 1, y - 1, a[2] - 2, p.kind === 'plant' ? 4 : 8);
+        cast(x + 2, y - 1, a[2] - 4);
         sprite(p.kind, x + a[2] / 2, y);
-        if (p.kind === 'brazier') sprite('flame', x + 8, y - 18, Math.floor(beat * 8 + i) % 4);
+        if (p.kind === 'brazier') sprite('flame', x + 8, y - 9, Math.floor(beat * 8 + i) % 4);
       }]);
     });
     map.posts.forEach(function (p, i) {
@@ -543,7 +542,7 @@
     });
 
     if (near) {                                  // the name hangs over whatever it belongs to
-      var half = prompt.offsetWidth / 2 + 8, mx = near.slot ? near.slot.x + 1.75 : near.x;
+      var half = prompt.offsetWidth / 2 + 8, mx = near.slot ? near.slot.x + 1.5 : near.x;
       var px = (mx * T - cx) * scale / dpr, py = ((near.top * T - 8) - cy) * scale / dpr;
       px = Math.max(half, Math.min(root.clientWidth - half, px));
       prompt.style.transform = 'translate(' + Math.round(px) + 'px,' + Math.round(Math.max(44, py)) + 'px) translate(-50%,-100%)';
