@@ -257,8 +257,7 @@
       '<div class="game-stick" aria-hidden="true"><i></i></div>' +
       '<button type="button" class="game-act" aria-label="Look" disabled><i></i></button>' +
       '<div class="game-turn" role="status"><i aria-hidden="true"></i><strong>Turn your phone sideways</strong>' +
-      "<p>The museum is too wide to stand up. If it won't turn, check that rotation lock is off.</p>" +
-      '<button type="button" class="btn btn-primary">Turn it for me</button></div>' +
+      "<p>The museum is too wide to stand up. If it won't turn, check your rotation lock.</p></div>" +
       '<dialog class="game-talk" aria-labelledby="talk-name"><div class="talk-face" aria-hidden="true"></div>' +
       '<div class="talk-body"><h2 id="talk-name">Ken</h2><p>Hey, welcome in. Main Quests are through the left door, Side Quests through the right. If something here gives you an idea, message me.</p>' +
       '<div class="talk-links"></div><button type="button" class="btn btn-ghost talk-bye">Keep exploring</button></div></dialog>';
@@ -417,18 +416,6 @@
 
   /* ---- Input ---------------------------------------------------------- */
 
-  /* Phones play sideways and full screen. Android does that when asked, but only just after
-     a tap. iPhones never do, and a shared #game link has no tap, so for them there is
-     .game-turn, which stays up for as long as the phone does. */
-  function canTurn() { return !!(document.fullscreenEnabled && window.screen.orientation && window.screen.orientation.lock); }
-
-  function turn() {
-    if (!canTurn() || !window.matchMedia('(pointer: coarse)').matches) return;
-    document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(function () {
-      return running ? window.screen.orientation.lock('landscape') : document.exitFullscreen();
-    }).catch(function () {});                  // no is a fine answer: the sign is up
-  }
-
   /* Under the notch and out to the edges, but only in here: the page isn't laid out for it. */
   function edgeToEdge(on) {
     var meta = document.querySelector('meta[name=viewport]');
@@ -493,8 +480,6 @@
 
     act.addEventListener('click', interact);
     act.addEventListener('pointerup', function (e) { if (!e.isPrimary) interact(); });    // a second finger gets no click
-    root.querySelector('.game-turn button').hidden = !canTurn();
-    root.querySelector('.game-turn button').addEventListener('click', turn);
     root.querySelector('.talk-bye').addEventListener('click', function () { talk.close(); });
     root.querySelector('.game-exit').addEventListener('click', function () {
       history.replaceState(null, '', location.pathname + location.search);
@@ -1141,7 +1126,7 @@
       room = -1; view = null; dust = [];
       root.hidden = false;
       document.documentElement.classList.add('game-on');
-      edgeToEdge(true); turn();
+      edgeToEdge(true);
       fit(); updateCount();
       screen.focus();
       last = performance.now();
@@ -1157,7 +1142,6 @@
       root.hidden = true;
       document.documentElement.classList.remove('game-on');
       edgeToEdge(false);
-      if (document.fullscreenElement) document.exitFullscreen().catch(function () {});       // lets go of the rotation too
       var play = document.querySelector('.site-nav .nav-cta');
       if (play) play.focus({ preventScroll: true });
       if (page) window.Museum.live();            // the page picks up where it left off
