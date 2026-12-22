@@ -9,8 +9,8 @@
   var T = 16;            // one tile, in art pixels
   var ROWS = 16;
   var LOBBY_W = 13;
-  var GAP = 6;           // wall, four tiles of corridor, wall
-  var DOOR = [7, 8, 9];  // the rows a corridor runs along
+  var GAP = 12;          // wall, ten tiles of hallway, wall: long enough that the next room is out of sight
+  var DOOR = [6, 7, 8, 9, 10];     // the rows a hallway runs along
 
   /* Three rooms in the dark, joined by corridors: a lobby with a hall either
      side, each two exhibits deep and as long as it needs to be. Everything is
@@ -35,9 +35,9 @@
     [lobby.x - GAP, lobby.x + lobby.w].forEach(function (from) {
       DOOR.forEach(function (y) {
         for (var x = from; x < from + GAP; x++) floor[y * w + x] = 1;
-        gates.push({ x: from, y: y }, { x: from + GAP - 1, y: y });
       });
     });
+    var doors = [lobby.x - GAP, lobby.x - 1, lobby.x + lobby.w, lobby.x + lobby.w + GAP - 1].map(function (x) { return { x: x, up: 1 }; });
     /* Two doors that stay shut. Somewhere for the next idea to go. */
     [5, 6, 7].forEach(function (x) {
       gates.push({ x: lobby.x + x, y: lobby.y - 1, shut: true }, { x: lobby.x + x, y: lobby.y + lobby.h, shut: true });
@@ -72,7 +72,7 @@
     var posts = [{ x: lobby.x + 0.6, y: 6.4 }, { x: end - 4.1, y: 6.4 }];
     posts.forEach(function (p) { blocks.push({ x: p.x + 1.55, y: p.y - 0.4, w: 0.4, h: 0.4 }); });
 
-    return { w: w, h: ROWS, floor: floor, rooms: rooms, gates: gates, slots: slots, blocks: blocks,
+    return { w: w, h: ROWS, floor: floor, rooms: rooms, gates: gates, doors: doors, slots: slots, blocks: blocks,
              props: props, posts: posts, ken: ken, spawn: { x: mid, y: 9.4 } };
   }
 
@@ -97,7 +97,15 @@
     for (var y = 0; y < map.h; y++) for (var x = 0; x < map.w; x++) {
       if (isFree(map, x + 0.5, y + 0.85)) nodes[y * map.w + x] = { x: x + 0.5, y: y + 0.85, id: y * map.w + x };
     }
-    return nodes;
+    /* Keep what can be reached from the door you came in by. */
+    var reached = {}, queue = [nearestNode(nodes, map.spawn.x, map.spawn.y).id];
+    while (queue.length) {
+      var id = queue.pop();
+      if (reached[id] || !nodes[id]) continue;
+      reached[id] = nodes[id];
+      queue.push(id + 1, id - 1, id + map.w, id - map.w);
+    }
+    return reached;
   }
 
   function nearestNode(nodes, x, y) {
@@ -144,27 +152,85 @@
     gateShut: [0, 48, 16, 16], gateOpen: [16, 48, 16, 16], crate: [32, 48, 16, 24], brazier: [48, 48, 16, 24],
     flame: [64, 48, 12, 16], plant: [112, 48, 16, 24], statue: [128, 48, 16, 32], chest: [144, 48, 20, 16],
     skull: [164, 48, 16, 10], stand: [128, 128, 48, 40],
-    player: [0, 80, 26, 26], ken: [26, 80, 26, 26], painter: [52, 80, 26, 26], prof: [78, 80, 26, 26], frog: [104, 80, 26, 26],
-    robot: [130, 80, 26, 26], catSit: [0, 106, 18, 18], catRun: [18, 106, 22, 16], goose: [40, 106, 18, 18],
-    slime: [58, 106, 24, 18], ghost: [130, 106, 18, 18]
+    player: [0, 80, 28, 28], ken: [28, 80, 28, 28], painting: [56, 80, 28, 28], mummy: [84, 80, 28, 28], frog: [112, 80, 28, 28],
+    robot: [140, 80, 28, 28], catSit: [0, 108, 18, 18], catRun: [18, 108, 22, 16], goose: [40, 108, 18, 18],
+    slime: [58, 108, 24, 18], ghost: [130, 108, 18, 18],
+    girl: [0, 192, 28, 28], ranger: [28, 192, 28, 28], skeleton: [56, 192, 28, 28], doctor: [84, 192, 28, 28], cactus: [112, 192, 28, 28],
+    mushroom: [140, 192, 28, 28], fox: [168, 192, 28, 28], vampire: [196, 192, 28, 28], astronaut: [224, 192, 28, 28],
+    dwarf: [0, 220, 28, 28], witch: [28, 220, 28, 28], moth: [56, 220, 28, 28]
   };
-  /* How each body meets the floor: how far apart the feet are, their colour, and
-     how fast it likes to walk. */
+  /* How each body gets about. `pace` is tiles per second and `stride` scales the
+     step; walkers' feet are timed so they don't slide on the floor. `hop` means
+     it only travels in the air. */
   var KIND = {
-    player: { feet: 4 }, ken: { feet: 4 }, painter: { feet: 4, pace: 2.4 }, prof: { feet: 4, pace: 1.7 },
-    frog: { feet: 4, pace: 3.4 }, robot: { feet: 4, pace: 2.2 }, goose: { feet: 2, foot: '#cf6a1c', pace: 2.4 },
-    slime: { pace: 2.2 }, ghost: { pace: 1.5 }, cat: { pace: 2.8 }
+    player: { stride: 1, rate: 2.5 }, ken: { stride: 0.7, pace: 2 }, painting: { stride: 0.65, pace: 2.3 },
+    mummy: { stride: 0.5, pace: 1.5 }, robot: { stride: 0.55, pace: 1.9 }, goose: { stride: 0.45, pace: 1.7 },
+    frog: { hop: { every: 0.56, from: 0.2, high: 9 }, pace: 3 }, slime: { hop: { every: 0.7, from: 0.25, high: 7 }, pace: 2.2 },
+    ghost: { pace: 1.5 }, cat: { pace: 2.8 }, moth: { stride: 0.7, pace: 2.3 }, girl: { stride: 0.8, pace: 2.8 }, ranger: { stride: 0.85, pace: 3 },
+    skeleton: { stride: 0.75, pace: 2.4 }, doctor: { stride: 0.6, pace: 1.8 }, cactus: { stride: 0.5, pace: 1.6 },
+    mushroom: { hop: { every: 0.5, from: 0.2, high: 4 }, pace: 1.7 }, fox: { stride: 0.85, pace: 3.2 }, vampire: { stride: 0.65, pace: 2 },
+    astronaut: { hop: { every: 0.95, from: 0.2, high: 8 }, pace: 1.8 }, dwarf: { stride: 0.5, pace: 1.8 }, witch: { stride: 0.6, pace: 2.1 }
   };
-  /* Who else is in tonight. */
-  var CROWD = [
-    { kind: 'painter', name: 'Mags', lines: ['I only came for the lighting.', 'That cat keeps judging me.'] },
-    { kind: 'prof', name: 'Old Bert', lines: ['In my day everything was one PHP file.', 'Mind the slime. It does not mind you.'] },
-    { kind: 'frog', name: 'Tad', lines: ["I'm not lost. I'm exploring.", 'Do fireflies bite?'] },
+  Object.keys(KIND).forEach(function (n) { var k = KIND[n]; if (k.stride && !k.rate) k.rate = k.pace * T / (24 * k.stride); });
+  /* One run cycle in eight held frames, near foot first; the far foot is four
+     behind. Planted, a foot slides back under the body; in the air it swings
+     forward. The body is lowest as a foot lands and the head dips after it. */
+  var GAIT = { x: [7, 4, 1, -2, -5, -5, -1, 4], lift: [0, 0, 0, 0, 0, 2, 3, 2], bob: [0, -1, -2, -1], dip: [1, 0, 0, 0] };
+  /* Everyone who might be in tonight. Only a handful are at any one time. */
+  var POOL = [
+    { kind: 'painting', name: 'Mags', lines: ['I got tired of hanging around.', 'That cat keeps judging me.'] },
+    { kind: 'mummy', name: 'Old Bert', lines: ['In my day everything was one PHP file.', 'Mind the slime. It does not mind you.'] },
+    { kind: 'frog', name: 'Tad', lines: ['Are the fireflies free?', "I'm not lost. I'm exploring."] },
     { kind: 'robot', name: 'Bolt', lines: ['Beep. The screens wake up when you get close.', 'Beep. The email address works. I checked.'] },
-    { kind: 'goose', name: 'Goose', lines: ['Honk.', 'HONK.'] },
-    { kind: 'slime', name: 'Slime', lines: ['Blub.', '...blub?'] },
-    { kind: 'ghost', name: 'Ghost', lines: ['Boo. Sorry. Force of habit.'] }
+    { kind: 'moth', name: 'Sir Flutter', lines: ['So many lights. So little time.', 'I am not staring at the torch. You are.'] },
+    { kind: 'girl', name: 'Rhea', lines: ['I came for the final boss. It is just Ken.', 'Nice doors. Pointy.'] },
+    { kind: 'ranger', name: 'Fen', lines: ['I tracked a bug all the way here.', 'Quiet. You will scare the duck.'] },
+    { kind: 'skeleton', name: 'Boney', lines: ['Best holiday I have had since I died.', 'Say cheese. I cannot.'] },
+    { kind: 'doctor', name: 'Dr. Beak', lines: ['Have you tried turning it off and on again?', 'Your code looks pale.'] },
+    { kind: 'cactus', name: 'Prickly Pete', lines: ['Free hugs. No? Every time.', 'This museum is not big enough for the two of us.'] },
+    { kind: 'mushroom', name: 'Elder Cap', lines: ['I am told I am a fun guy.', 'It is nice and damp in here.'] },
+    { kind: 'fox', name: 'Vix', lines: ['Just looking. Honest.', 'This bag? Snacks.'] },
+    { kind: 'vampire', name: 'Count Merge', lines: ['I only commit at night.', 'Is that garlic or a semicolon?'] },
+    { kind: 'astronaut', name: 'Major Tab', lines: ['One small step. Mind the cat.', 'Signal is better in here than in orbit.'] },
+    { kind: 'dwarf', name: 'Brokk', lines: ['Good stonework. Bit dark.', 'Who built these doors? I have notes.'] },
+    { kind: 'witch', name: 'Hazel', lines: ['The hat came with the job.', 'I was told there would be potions.'] },
+    { kind: 'goose', name: 'Duck', pet: true, lines: ['Quack.', 'QUACK.'] },
+    { kind: 'slime', name: 'Slime', pet: true, lines: ['Blub.', '...blub?'] },
+    { kind: 'ghost', name: 'Ghost', pet: true, lines: ['Boo. Sorry. Force of habit.', 'I was here before the doors.'] }
   ];
+  var PARTY = 7;
+  /* What the engine adds to a sprite: parts that swing, and eyes that shut.
+     Blinks are x, y, width, height and the lid's colour, in the sprite's cell. */
+  var LOOK = {
+    moth: { blink: [[12, 15, 3, 3, '#1a1328'], [18, 15, 3, 3, '#1a1328']], front: function (who, dy, lean) {
+      feeler(who, -2 + lean, -23 + dy, -1); feeler(who, 3 + lean, -23 + dy, 1);
+    } },
+    ken: { front: function (who, dy, lean) {             // a glint runs along the visor
+      var at = Math.floor(clock * 16) % 60;
+      if (at < 11) rect('#eaffff', at - 4 + lean, -15 + dy, 1, 3);
+    } },
+    painting: { blink: [[13, 16, 1, 2, '#f0c8a0'], [17, 16, 1, 2, '#f0c8a0']] },
+    mummy: { blink: [[18, 17, 4, 2, '#2a2030'], [11, 16, 4, 3, '#b8a27e']], behind: function (who, dy) {
+      streamer(who, [-7, -9 + dy], 8, '#eee2c2', '#b8a27e', 2, 2);
+    } },
+    frog: { blink: [[7, 9, 4, 4, '#62a83f'], [19, 9, 4, 4, '#62a83f']] },
+    robot: { blink: [[12, 14, 2, 2, '#15303b'], [18, 14, 2, 2, '#15303b']] },
+    player: { blink: [[12, 15, 2, 2, '#f3c7a0'], [19, 15, 2, 2, '#f3c7a0']] },
+    girl: { blink: [[12, 15, 2, 2, '#f7d0b0'], [19, 15, 2, 2, '#f7d0b0']], behind: function (who, dy) {
+      streamer(who, [-10, -15 + dy], 7, '#d8383f', '#96233a', 3, 1);
+    } },
+    ranger: { blink: [[12, 15, 2, 2, '#c07c4e'], [19, 15, 2, 2, '#c07c4e']] },
+    skeleton: { blink: [[12, 14, 1, 1, '#2a2030'], [20, 14, 1, 1, '#2a2030']] },
+    doctor: { blink: [[10, 14, 3, 2, '#d9c29a'], [16, 14, 2, 2, '#d9c29a']] },
+    cactus: { blink: [[10, 15, 2, 1, '#4f9e4a'], [17, 15, 2, 1, '#4f9e4a']] },
+    mushroom: { blink: [[9, 16, 1, 2, '#f0cfa4'], [17, 16, 1, 2, '#f0cfa4']] },
+    fox: { blink: [[9, 12, 2, 2, '#2a1d2b'], [17, 12, 2, 2, '#2a1d2b']], behind: function (who, dy) {
+      streamer(who, [-8, -6 + dy], 13, '#ee7f33', '#a84a28', 4, 3, '#fff4e0');
+    } },
+    vampire: { blink: [[13, 16, 1, 2, '#dfd3ea'], [19, 16, 1, 2, '#dfd3ea']] },
+    dwarf: { blink: [[11, 15, 1, 2, '#e8ac80'], [18, 15, 1, 2, '#e8ac80']] },
+    witch: { blink: [[18, 17, 1, 2, '#fadcc0']] }
+  };
   /* What goes in a thought bubble, 5x5. */
   var EMOTE = {
     love: ['#e8413c', '.#.#.#####.###...#..'], wow: ['#c77a22', '..#....#....#.......#..'],
@@ -177,7 +243,7 @@
                ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
 
   var root, canvas, ctx, screen, prompt, promptText, banner, bars, rooms, act, stick, knob, talk;
-  var atlas, map, ground, glow, ring, things, signs, halls, lit = [1, 0, 0];
+  var atlas, map, ground, glow, ring, things, signs, halls;
   var player, cat, glint, near, room, seen = {}, held = {}, joy = { id: null, x: 0, y: 0 };
   var view = null, dust = [], puff = 0, rope = [], crowd = [], flies = [], nodes, speech = null, sayBox;
   var demo = false, pointer = null, page = null;       // the hero on the page is this same museum, playing itself
@@ -229,7 +295,7 @@
     signs = [{ name: 'Lobby', note: 'Talk to Ken, or pick a door' }].concat(halls);
     map = buildMap(halls[0].cards.length, halls[1].cards.length);
     things = [{ x: map.ken.x, y: map.ken.y + 0.6, label: 'Talk to Ken', verb: 'Talk',
-                id: 'ken', top: map.ken.y - 2, use: function () { seen.ken = true; talk.showModal(); } }];
+                id: 'ken', top: map.ken.y - 2.1, use: function () { seen.ken = true; talk.showModal(); } }];
     halls.forEach(function (hall, h) {
       hall.cards.forEach(function (card, i) {
         var slot = map.slots[h][i], img = new Image();
@@ -238,7 +304,7 @@
                       tint: 'hsl(' + card.style.getPropertyValue('--theme-color').replace(/\d+%$/, '55%') + ')',
                       use: function () { seen[card.id] = true; card.querySelector('.project-open').click(); } };
         img.onload = function () { thing.art = shrink(img); };
-        img.src = card.querySelector('.project-shot img').getAttribute('src');
+        thing.load = function () { img.src = card.querySelector('.project-shot img').getAttribute('src'); };
         things.push(thing);
       });
     });
@@ -246,13 +312,11 @@
     nodes = buildNodes(map);
     player = being('player', map.spawn.x, map.spawn.y);
     cat = being('cat', player.x - 1.4, player.y + 0.2);
-    crowd = CROWD.map(function (c, i) {
-      var n = pick(Object.keys(nodes).map(function (k) { return nodes[k]; }).filter(function (o) { return roomAt(o.x) === i % 3 * (i < 5 ? 1 : 0); }));
-      var who = being(c.kind, n.x, n.y);
-      who.name = c.name; who.lines = c.lines; who.said = 0; who.wait = i * 0.4;
-      things.push({ who: who, label: c.name, verb: 'Talk', id: c.kind, use: function () { speak(who); } });
-      return who;
+    for (var g = 0; g < PARTY; g++) crowd.push(being('goose', 0, 0));
+    crowd.forEach(function (who) {
+      things.push({ who: who, verb: 'Talk', id: 'guest', use: function () { speak(who); } });
     });
+    gather();
     for (var f = 0; f < 34; f++) {
       var r = map.rooms[f % 3];
       flies.push({ x: r.x + Math.random() * r.w, y: r.y + Math.random() * r.h, a: Math.random() * 6.3, t: Math.random() * 9, home: r });
@@ -260,7 +324,7 @@
     glow = makeGlow('255,170,70', 0.26); glint = makeGlow('200,255,110', 0.42); ring = makeRing();
     atlas = new Image();
     atlas.onload = function () { ground = paintGround(); };
-    atlas.src = 'game/atlas.png?v=10';
+    atlas.src = 'game/atlas.png?v=12';
     listen();
   }
 
@@ -277,7 +341,7 @@
   }
 
   function being(kind, x, y) {
-    return { kind: kind, x: x, y: y, dir: 1, moving: false, step: Math.random() * 3, path: [], wait: 0, emote: null, emoteFor: 0 };
+    return { kind: kind, x: x, y: y, dir: 1, moving: false, step: Math.random() * 3, path: [], wait: 0, emote: null, emoteFor: 0, flow: 0, odd: Math.random() * 3 };
   }
 
   function makeGlow(rgb, strength) {
@@ -309,6 +373,18 @@
     return x < lobby.x - GAP / 2 ? 1 : x >= lobby.x + lobby.w + GAP / 2 ? 2 : 0;
   }
 
+  /* The same, but nobody is in a room until they are through its door. */
+  function insideAt(x) {
+    for (var i = 0; i < 3; i++) if (x > map.rooms[i].x + 0.3 && x < map.rooms[i].x + map.rooms[i].w - 0.3) return i;
+    return -1;
+  }
+
+  /* Hallways belong to the lobby all the way to the hall's own wall. */
+  function themeAt(x) {
+    var lobby = map.rooms[0];
+    return x <= lobby.x - GAP ? 1 : x >= lobby.x + lobby.w + GAP - 1 ? 2 : 0;
+  }
+
   /* Walls and floor never change, so they are drawn once. */
   function paintGround() {
     var c = document.createElement('canvas'), g = c.getContext('2d');
@@ -319,7 +395,7 @@
       for (var j = -1; j < 2; j++) for (var i = -1; i < 2; i++) if (open(x + i, y + j)) return true;
       return false;
     };
-    var tile = function (n, x, y, h) { g.drawImage(atlas, n * T, roomAt(x) * T, T, h || T, x * T, y * T, T, h || T); };
+    var tile = function (n, x, y, h) { g.drawImage(atlas, n * T, themeAt(x) * T, T, h || T, x * T, y * T, T, h || T); };
     var x, y, n;
     for (y = 0; y < map.h; y++) for (x = 0; x < map.w; x++) {
       if (!open(x, y)) continue;
@@ -327,20 +403,24 @@
       n = ((x * 73856093) ^ (y * 19349663)) >>> 3 & 31;
       tile(n < 21 ? 0 : n < 25 ? 3 : n < 28 ? 1 : n < 30 ? 4 : 2, x, y);
     }
-    map.gates.forEach(function (t) { if (!t.shut) g.drawImage(atlas, 16, 48, T, T, t.x * T, t.y * T, T, T); });
-    g.fillStyle = 'rgba(6,5,12,0.35)';          // shadows fall down and to the right
+    g.fillStyle = 'rgba(5,4,9,0.62)';           // walls throw a deep shadow, down and to the right
     for (y = 0; y < map.h; y++) for (x = 0; x < map.w; x++) {
       if (!open(x, y)) continue;
-      if (!open(x, y - 1)) g.fillRect(x * T, y * T + 8, T, 4);
-      if (!open(x - 1, y)) g.fillRect(x * T, y * T + (open(x, y - 1) ? 0 : 12), 3, T - (open(x, y - 1) ? 0 : 12));
+      if (!open(x, y - 1)) g.fillRect(x * T, y * T + 8, T, 6);
+      if (!open(x - 1, y)) g.fillRect(x * T, y * T + (open(x, y - 1) ? 0 : 14), 5, T - (open(x, y - 1) ? 0 : 14));
     }
     for (y = 0; y < map.h; y++) for (x = 0; x < map.w; x++) {
       if (!wall(x, y)) continue;
       var r = map.rooms[0], step = x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
       tile(step ? 7 : (x * 7 + y * 3) % 4 ? 5 : 8, x, y);
-      if (!wall(x, y + 1)) g.drawImage(atlas, 96, roomAt(x) * T, T, 8, x * T, (y + 1) * T, T, 8);
+      if (!wall(x, y + 1)) g.drawImage(atlas, 96, themeAt(x) * T, T, 8, x * T, (y + 1) * T, T, 8);
     }
-    map.gates.forEach(function (t) { if (t.shut) g.drawImage(atlas, 0, 48, T, T, t.x * T, t.y * T, T, T); });
+    map.gates.forEach(function (t) { g.drawImage(atlas, 0, 48, T, T, t.x * T, t.y * T, T, T); });
+    /* Lowered, a door is a row of studs you walk over. */
+    map.doors.forEach(function (d) { DOOR.forEach(function (y) {
+      g.drawImage(atlas, 0, 48, T, T, d.x * T, y * T, T, T);
+      g.fillStyle = 'rgba(12,8,4,0.38)'; g.fillRect(d.x * T, y * T, T, T);
+    }); });
     [[map.rooms[0].x + 3.4, 10.6], [map.rooms[1].x + map.rooms[1].w / 2, 12.3], [map.rooms[2].x + map.rooms[2].w - 4, 7.4]].forEach(function (p) {
       var a = ATLAS.skull;
       g.drawImage(atlas, a[0], a[1], a[2], a[3], Math.round(p[0] * T), Math.round(p[1] * T), a[2], a[3]);
@@ -354,8 +434,8 @@
 
   function interact() {
     if (!near || busy()) return;
-    held = {}; dropStick();
     near.use();
+    if (busy()) { held = {}; dropStick(); }      // only a dialog stops you; a chat doesn't
   }
 
   function dropStick() {
@@ -407,10 +487,11 @@
     });
 
     act.addEventListener('click', interact);
+    act.addEventListener('pointerup', function (e) { if (!e.isPrimary) interact(); });    // a second finger gets no click
     root.querySelector('.talk-bye').addEventListener('click', function () { talk.close(); });
     root.querySelector('.game-exit').addEventListener('click', function () {
       history.replaceState(null, '', location.pathname + location.search);
-      window.Museum.stop();
+      window.dispatchEvent(new Event('hashchange'));       // script.js stops the game and wakes the page
     });
     [talk, document.getElementById('project-dialog')].forEach(function (d) {
       d.addEventListener('close', function () { if (running) { updateCount(); screen.focus(); } });
@@ -421,7 +502,9 @@
 
   function stepOn(who, moving, dt) {
     if (who.moving !== moving) { who.moving = moving; who.step = 0; }
+    if (calm && !moving) { who.step = who.flow = 0; return; }
     who.step += dt;
+    who.flow += ((moving ? 1 : 0) - who.flow) * Math.min(1, dt * 7);
   }
 
   /* Move, sliding along whatever is in the way and round its corners. */
@@ -456,8 +539,9 @@
       if (d && !player.moving) puffAt(player.x - dx * 0.4, player.y, -dx);
       walk(dx, dy, dt);                  // no wind-up and no slide: you stop when you let go
       stepOn(player, !!d, dt);
-      puff = d ? puff - dt : 0.18;
-      if (puff <= 0) { puff = 0.24; puffAt(player.x - dx * 0.4, player.y - 0.05, -dx); }
+      puff = d ? puff - dt : 0.2;
+      if (puff <= 0) { puff = 0.2;             // one for each foot that lands
+        puffAt(player.x - dx * 0.4, player.y - 0.05, -dx); }
     }
     dust = dust.filter(function (p) { return (p.age += dt) < 0.4; });
     swing(dt);
@@ -469,11 +553,11 @@
     view.y += (player.y - view.y) * ease;
 
     prowl(dt);
-    if (!calm) { crowd.forEach(function (w) { visit(w, dt); }); flies.forEach(function (f) { drift(f, dt); }); }
+    if (!calm) { crowd.forEach(function (w) { visit(w, dt); if (!demo) recycle(w, dt); }); flies.forEach(function (f) { drift(f, dt); }); }
 
     var best = REACH, found = null;
     things.forEach(function (t) {
-      if (t.who) { t.x = t.who.x; t.y = t.who.y; t.top = t.y - 1.9; }
+      if (t.who) { t.label = t.who.name; t.x = t.who.x; t.y = t.who.y; t.top = t.y - 2.1; }
       /* Builds win over whoever happens to be standing at them. */
       var far = Math.hypot(t.x - player.x, t.y - player.y) + (t.who ? 0.5 : 0);
       if (far < best) { best = far; found = t; }
@@ -486,11 +570,12 @@
       act.disabled = !near;
       act.setAttribute('aria-label', near ? near.verb : 'Look');
       act.classList.toggle('is-talk', !!near && near.verb === 'Talk');
+      prompt.setAttribute('aria-live', player.moving ? 'polite' : 'off');    // announce what you walk up to, not who walks past
       if (near) promptText.textContent = near.label;
     }
 
-    var here = roomAt(player.x);
-    if (here !== room && !demo) {
+    var here = insideAt(player.x);
+    if (here !== -1 && here !== room && !demo) {
       room = here;
       [1, 0, 2].forEach(function (r, i) { rooms[i].className = r === room ? 'is-here' : ''; });
       root.style.setProperty('--neon', NEON[room]);
@@ -511,13 +596,48 @@
     things.forEach(function (t) {
       if (t.slot) t.on += ((t === near ? 1 : seen[t.id] || t.watched ? 0.7 : 0) - t.on) * (calm ? 1 : Math.min(1, dt * 8));
     });
-    /* Rooms you aren't in sit in the dark, and come up as you walk in. */
-    lit = lit.map(function (v, i) { return v + ((i === room ? 1 : 0) - v) * Math.min(1, dt * 5); });
+    /* Doors drop for whoever is coming and spike up again behind them. */
+    map.doors.forEach(function (d) {
+      var wanted = calm || Math.abs(player.x - d.x - 0.5) < 3.2 || crowd.some(function (w) { return w.kind !== 'ghost' && Math.abs(w.x - d.x - 0.5) < 1.9; }) ? 0 : 1;
+      d.up += (wanted - d.up) * Math.min(1, dt * 16);
+    });
   }
 
   /* ---- Everyone else -------------------------------------------------- */
 
   function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+
+  /* A fresh handful each time somebody comes in: at least one animal, no doubles. */
+  function gather() {
+    var deck = POOL.slice().sort(function () { return Math.random() - 0.5; }), pet = deck.filter(function (c) { return c.pet; })[0];
+    deck = [pet].concat(deck.filter(function (c) { return c !== pet; }));
+    crowd.forEach(function (who, i) {
+      become(who, deck[i]);
+      var inLobby = i < 4, n = pick(allNodes().filter(function (o) { return (insideAt(o.x) === 0) === inLobby; }));
+      who.x = n.x; who.y = n.y; who.wait = i * 0.4;
+    });
+  }
+
+  function allNodes() { return Object.keys(nodes).map(function (k) { return nodes[k]; }); }
+
+  function become(who, guest) {
+    who.kind = guest.kind; who.name = guest.name; who.lines = guest.lines; who.said = 0;
+    who.path = []; who.looking = null; who.emoteFor = 0; who.away = 0; who.moving = false; who.step = Math.random() * 3;
+  }
+
+  /* Out of sight, out of memory: whoever has been left well behind goes home, and
+     somebody new turns up just past the edge of the screen. Seven people can fill
+     any number of rooms this way. */
+  function recycle(who, dt) {
+    var half = canvas.width / scale / T / 2, gone = Math.abs(who.x - view.x) - half;
+    who.away = gone > 2 ? who.away + dt : 0;
+    if (gone < 5 || who.away < 3) return;
+    var spots = allNodes().filter(function (n) { var d = Math.abs(n.x - view.x) - half; return d > 1.5 && d < 9; });
+    var here = crowd.map(function (w) { return w.kind; }), next = pick(POOL.filter(function (c) { return here.indexOf(c.kind) < 0; }));
+    if (!spots.length || !next) return;
+    var n = pick(spots);
+    become(who, next); who.x = n.x; who.y = n.y; who.wait = 0;
+  }
 
   function feel(who, emote) { who.emote = emote; who.emoteFor = 1.6; }
 
@@ -525,6 +645,7 @@
     speech = { who: who, left: 3.2 };
     sayBox.textContent = who.lines[who.said++ % who.lines.length];
     sayBox.hidden = false;
+    if (who.path.length) who.looking = null;
     who.path = []; who.wait = Math.max(who.wait, 3.4);
     who.dir = player.x < who.x ? -1 : 1;
   }
@@ -551,7 +672,7 @@
     var here = builds.filter(function (t) { return roomAt(t.x) === room && t !== who.looking; });
     who.looking = null;
     if (demo) goal = pick(Object.keys(nodes).map(function (k) { return nodes[k]; }).filter(function (n) { return n.x > map.rooms[0].x && n.x < map.rooms[0].x + LOBBY_W; }));
-    else if (Math.random() < 0.7) {
+    else if (builds.length && Math.random() < 0.7) {
       who.looking = pick(here.length && Math.random() < 0.7 ? here : builds);
       goal = nearestNode(nodes, who.looking.x + (Math.random() < 0.5 ? -1 : 1), who.looking.y);
     } else goal = nodes[pick(Object.keys(nodes))];
@@ -567,10 +688,7 @@
 
   function visit(who, dt) {
     who.emoteFor -= dt;
-    var pace = KIND[who.kind].pace;
-    /* Slime only gets anywhere while it's in the air. */
-    if (who.kind === 'slime') pace *= who.step % 0.7 > 0.25 ? 1.8 : 0;
-    stroll(who, dt, pace);
+    stroll(who, dt, hopPace(who));
   }
 
   /* The cat keeps up when you run and minds its own business when you don't. */
@@ -578,7 +696,7 @@
     var dx = player.x - cat.x, dy = player.y - cat.y, d = Math.hypot(dx, dy);
     cat.emoteFor -= dt;
     /* It gets out from under your feet. */
-    if (d < 1.1 && d > 0.01 && isFree(map, cat.x - dx / d * 0.1, cat.y - dy / d * 0.1)) { cat.x -= dx / d * 4 * dt; cat.y -= dy / d * 4 * dt; }
+    if (d < 1.1 && d > 0.01 && isFree(map, cat.x - dx / d * 0.1, cat.y - dy / d * 0.1)) { cat.x -= dx / d * 4 * dt; cat.y -= dy / d * 4 * dt; cat.path = []; cat.wait = Math.max(cat.wait, 0.5); }
     if (d > 1.6 && player.moving || d > 3.2) {
       var go = Math.min(SPEED * 1.15, 2 + (d - 1.2) * 5) * dt;
       cat.x += dx / d * go; cat.y += dy / d * go; cat.path = []; cat.wait = 1 + Math.random() * 2;
@@ -586,7 +704,7 @@
       stepOn(cat, true, dt);
       return;
     }
-    if (!cat.path.length && cat.wait <= 0) {
+    if (!calm && !cat.path.length && cat.wait <= 0) {
       var x = player.x + (Math.random() - 0.5) * 4, y = player.y + (Math.random() - 0.5) * 3;
       if (isFree(map, x, y)) cat.path = [{ x: x, y: y }];
       if (Math.random() < 0.3) feel(cat, 'love');
@@ -609,12 +727,12 @@
     if (demo && pointer) { f.x += (pointer.x - f.x) * 0.35 * dt; f.y += (pointer.y - f.y) * 0.35 * dt; }
   }
 
-  /* The scarf is a short rope tied at the neck, so it whips round when you turn. */
+  /* Your scarf is a short rope tied behind the collar, so it whips round when you turn. */
   function swing(dt) {
-    var nx = player.x * T - player.dir * 6, ny = player.y * T - 9;
+    var nx = player.x * T - player.dir * 4, ny = player.y * T - 11;
     if (!rope.length || Math.hypot(rope[0].x - nx, rope[0].y - ny) > 40) {
       rope = [];
-      for (var i = 0; i < 9; i++) rope.push({ x: nx - player.dir * i, y: ny + i * 0.6, px: nx - player.dir * i, py: ny + i * 0.6 });
+      for (var i = 0; i < 10; i++) rope.push({ x: nx - player.dir * i, y: ny + i * 0.6, px: nx - player.dir * i, py: ny + i * 0.6 });
     }
     rope.forEach(function (p, i) {
       if (!i) { p.x = nx; p.y = ny; return; }
@@ -650,6 +768,7 @@
     canvas.width = Math.round(root.clientWidth * dpr);
     canvas.height = Math.round(root.clientHeight * dpr);
     scale = Math.max(2, Math.round(Math.min(canvas.width, canvas.height) / (T * 15.2)));   // about 15 tiles across the short side
+    if (ground && view) draw();
   }
 
   function rect(color, x, y, w, h) { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); }
@@ -674,38 +793,111 @@
     cells.forEach(function (c) { rect(color, c[0], c[1], 2, Math.max(1, c[2] - 1)); });
   }
 
-  /* Anyone with legs. Drawn facing right in a frame that flips; the body bobs on
-     feet that really step, so there are no frames to run out of. */
+  /* Where a hopper is in its jump: 0 on the ground, up to 1 at the top. */
+  function hopAt(who) {
+    var h = KIND[who.kind].hop, t = who.step % h.every;
+    return who.moving && t > h.from ? Math.sin((t - h.from) / (h.every - h.from) * Math.PI) : 0;
+  }
+
+  /* How fast a hopper is going right now: all of its travel is in the air. */
+  function hopPace(who) {
+    var k = KIND[who.kind];
+    if (!k.hop) return k.pace;
+    return who.step % k.hop.every > k.hop.from ? k.pace * k.hop.every / (k.hop.every - k.hop.from) : 0;
+  }
+
+  /* A cloth end that hangs when still and streams out behind on the move. */
+  function streamer(who, at, n, color, dark, from, to, tip) {
+    var out = who.flow || 0, points = [];
+    for (var i = 0; i < n; i++) {
+      var wave = Math.sin(clock * (4 + out * 9) - i * 0.7) * (0.3 + out) * (i / n) * 1.6;
+      points.push([at[0] - i * (0.35 + out * 1.1), at[1] + i * (1.1 - out * 0.8) + wave]);
+    }
+    ribbon(points, color, dark, from, to);
+    if (tip) points.slice(-3).forEach(function (p) { rect(tip, Math.round(p[0]), Math.round(p[1]), 2, 2); });
+  }
+
+  /* Anyone with a head and shoulders. Drawn facing right in a frame that flips.
+     Head and body are one sprite, cut at the neck so they can move apart. */
   function figure(who, x, y) {
-    var k = KIND[who.kind], run = who.moving, p = who.step * Math.PI * 2 * (who.kind === 'player' ? 2.9 : 1.1 + k.pace * 0.32);
-    var up = run ? -Math.round(Math.abs(Math.sin(p)) * 2) : who.step % 0.9 > 0.45 ? -1 : 0, foot = k.foot || '#000';
-    if (who.kind !== 'player') blob(x, y, k.feet + 3);
+    var k = KIND[who.kind], a = ATLAS[who.kind], look = LOOK[who.kind] || {}, run = who.moving, up = 0, dip = 0, lean = 0, feet;
+    blob(x, y, 7);
     ctx.save(); ctx.translate(x, y); ctx.scale(who.dir, 1);
-    [p + Math.PI, p].forEach(function (q, i) {
-      var fx = run ? Math.round(Math.cos(q) * 4) : (i ? k.feet : -k.feet), lift = run ? Math.round(Math.max(0, Math.sin(q)) * 2) : 0;
-      rect(foot, fx - 1, -4 - lift, 3, 3);              // a tab, one pixel narrower where it lands
-      rect(k.foot ? '#000' : foot, fx - 1, -1 - lift, 2, 1);
+    if (k.hop) {
+      var air = hopAt(who), t = who.step % k.hop.every;
+      up = -Math.round(air * k.hop.high);
+      dip = run && t < k.hop.from ? (t < 0.07 || t > 0.12 ? 2 : 1) : 0;       // land, then crouch for the next one
+      feet = air ? [[-6, 0], [-2, 1]] : [[-4, 0], [4, 0]];                     // legs trail in the air
+      feet.forEach(function (f) { foot(f[0], -up - (air ? 2 : 0) + f[1]); });
+      if (!run) up = who.step % 1 > 0.5 ? -1 : 0;
+    } else {
+      var f = run ? Math.floor(who.step * k.rate * 8) % 8 : 0;
+      (run ? [(f + 4) % 8, f] : [-1, -2]).forEach(function (n) {
+        if (n < 0) foot(n < -1 ? 4 : -4, 0);
+        else foot(Math.round(GAIT.x[n] * k.stride), Math.round(GAIT.lift[n] * Math.min(1, k.stride + 0.3)));
+      });
+      if (run) { up = GAIT.bob[f % 4]; dip = GAIT.dip[f % 4]; lean = 1; }
+      else up = who.step % 0.9 > 0.45 ? -1 : 0;
+    }
+    if (look.behind) look.behind(who, up);
+    var top = -2 - a[3] + up, neck = a[3] - 6;
+    ctx.drawImage(atlas, a[0], a[1] + neck, a[2], 6, -a[2] / 2, top + neck, a[2], 6);
+    ctx.drawImage(atlas, a[0], a[1], a[2], neck, -a[2] / 2 + lean, top + dip, a[2], neck);
+    if (look.blink && (who.step + who.odd) % 3.3 > 3.18) look.blink.forEach(function (b) { rect(b[4], b[0] - a[2] / 2 + lean, b[1] + top + dip, b[2], b[3]); });
+    if (look.front) look.front(who, up + dip, lean);
+    ctx.restore();
+  }
+
+  /* One of a moth's antennae: a thin feathered curl that opens outward (`out` is
+     1 for forward, -1 for back), sweeps back as you run and never quite rests. */
+  function feeler(who, x, y, out) {
+    var points = [], t = calm ? 0 : clock;
+    for (var i = 0; i < 8; i++) {
+      points.push([Math.round(x), Math.round(y)]);
+      var a = Math.PI / 2 - out * (0.35 + i * 0.2) + who.flow * (out > 0 ? 0.5 : 0.25) + Math.sin(t * (3 + who.flow * 10) - i * 0.5) * (0.08 + who.flow * 0.1);
+      x += Math.cos(a) * 1.15; y -= Math.sin(a) * 1.15;
+    }
+    points.forEach(function (p, i) { rect('#000', p[0] - 1, p[1] - 1, 3, i > 1 && i < 7 ? 4 : 3); });
+    points.forEach(function (p, i) {
+      if (i > 1 && i < 7) rect('#b07a42', p[0], p[1] + 1, 1, 1);      // the feathery side
+      rect('#f7e6b8', p[0], p[1], 1, 1);
     });
-    var a = ATLAS[who.kind], lean = run ? 1 : 0, top = -2 - a[3] + up, neck = a[3] - 7;
-    /* The head leads a step ahead of the body when they hurry. */
-    ctx.drawImage(atlas, a[0], a[1] + neck, a[2], 7, -a[2] / 2, top + neck, a[2], 7);
-    ctx.drawImage(atlas, a[0], a[1], a[2], neck, -a[2] / 2 + lean, top, a[2], neck);
+  }
+
+  /* A black stub: three wide at the ankle, with a toe where it lands. */
+  function foot(x, lift) { rect('#000', x - 1, -4 - lift, 3, 3); rect('#000', x - 1, -1 - lift, lift ? 2 : 4, 1); }
+
+  /* The duck: short quick steps, a waddle, and a head that leads each one. */
+  function drawDuck(who, x, y) {
+    var k = KIND.goose, a = ATLAS.goose, run = who.moving, f = run ? Math.floor(who.step * k.rate * 8) % 8 : 0;
+    blob(x, y, 6);
+    ctx.save(); ctx.translate(x, y); ctx.scale(who.dir, 1);
+    (run ? [(f + 4) % 8, f] : [-1, -2]).forEach(function (n) {
+      var fx = n < 0 ? (n < -1 ? 2 : -2) : Math.round(GAIT.x[n] * k.stride), lift = n < 0 ? 0 : Math.round(GAIT.lift[n] * 0.7), web = lift ? 2 : 3;
+      rect('#000', fx - 1, -5 - lift, 3, 4); rect('#000', fx - 1, -2 - lift, web + 2, 2);
+      rect('#cf6a1c', fx, -5 - lift, 1, 4); rect('#e89a2c', fx, -1 - lift, web, 1);        // a shin and a webbed foot
+    });
+    var sway = run ? [0, 1, 1, 0, 0, -1, -1, 0][f] : 0, thrust = run ? [2, 1, 0, 0, 2, 1, 0, 0][f] : who.step % 2.4 > 2.1 ? 1 : 0;
+    var up = run ? [0, -1, -1, 0][f % 4] : who.step % 1.1 > 0.55 ? -1 : 0, top = -2 - a[3] + up, split = 11;
+    ctx.drawImage(atlas, a[0], a[1] + split, a[2], a[3] - split, -a[2] / 2, top + split, a[2], a[3] - split);
+    ctx.drawImage(atlas, a[0], a[1], a[2], split, -a[2] / 2 + thrust, top + (sway < 0 ? 1 : 0), a[2], split);
     ctx.restore();
   }
 
   function drawCat(who, x, y) {
-    var run = who.moving, t = who.step, hop = run ? -Math.round(Math.abs(Math.sin(t * 13)) * 2) : 0, tail = [];
+    var run = who.moving, t = who.step, f = run ? Math.floor(t * 2.6 * 8) % 8 : 0, tail = [];
+    var hop = run ? [0, 0, -1, -2, -2, -1, 0, 0][f] : 0;
     if (who !== (page && page.cat)) blob(x, y, 7);
     ctx.save(); ctx.translate(x, y); ctx.scale(who.dir, 1);
     for (var i = 0; i < 8; i++) {
-      var bend = run ? 2.9 + Math.sin(t * 13 - i * 0.6) * 0.35 : 2.5 + Math.sin(t * 2.6 - i * 0.35) * 0.9 + i * 0.12, prev = tail[i - 1];
+      var bend = run ? 2.8 + Math.sin(t * 16 - i * 0.6) * 0.35 : 2.5 + Math.sin(t * 2.6 - i * 0.35) * 0.9 + i * 0.12, prev = tail[i - 1];
       tail.push(i ? [prev[0] + Math.cos(bend) * 1.5, prev[1] - Math.abs(Math.sin(bend)) * 1.5] : [run ? -8 : -4, (run ? -7 : -3) + hop]);
     }
     ribbon(tail, '#5f4038', '#38242a', 2, 1);
-    if (run) [[-6, 0], [-3, 1], [4, 1], [7, 0]].forEach(function (f) {
-      var q = t * 13 + f[1] * Math.PI;
-      rect('#000', f[0] - 1 + Math.round(Math.cos(q) * 2), -4, 4, 4 - Math.round(Math.max(0, Math.sin(q))));
-      rect('#5f4038', f[0] + Math.round(Math.cos(q) * 2), -4, 2, 3 - Math.round(Math.max(0, Math.sin(q))));
+    /* A gallop: front and back pairs reach apart, then gather underneath. */
+    if (run) [[6, 1], [3, 1], [-3, -1], [-6, -1]].forEach(function (leg, i) {
+      var reach = [3, 3, 1, -1, -3, -2, 0, 2][(f + i % 2) % 8] * leg[1], lift = leg[1] > 0 ? (f > 4 ? 2 : 0) : (f > 1 && f < 5 ? 2 : 0);
+      rect('#000', leg[0] + reach - 1, -5 + hop, 4, 5 - hop - lift); rect('#5f4038', leg[0] + reach, -5 + hop, 2, 4 - hop - lift);
     });
     sprite(run ? 'catRun' : 'catSit', 0, run ? -2 + hop : 1);
     if (!run && t % 3.4 > 3.22) [-3, 3].forEach(function (ex) { rect('#d9c6a4', ex, -9, 2, 1); rect('#5f4038', ex, -8, 2, 1); });   // a slow blink
@@ -713,10 +905,14 @@
   }
 
   function drawSlime(who, x, y) {
-    var t = who.step % 0.7, air = who.moving && t > 0.25, lift = air ? Math.round(Math.sin((t - 0.25) / 0.45 * Math.PI) * 6) : 0;
-    blob(x, y, air ? 5 : 7);
+    var t = who.step % KIND.slime.hop.every, air = hopAt(who), n = 0;
+    /* Squash as it lands and again before it goes, long on the way up. */
+    if (!who.moving) n = who.step % 1.4 > 0.7 ? 1 : 0;
+    else if (air) n = t < 0.5 ? 2 : 0;
+    else n = t < 0.1 || t > 0.17 ? 1 : 0;
+    blob(x, y, air > 0.3 ? 5 : 8);
     ctx.save(); ctx.translate(x, y); ctx.scale(who.dir, 1);
-    sprite('slime', 0, 1 - lift, who.moving ? (air ? 2 : 1) : who.step % 1.4 > 0.7 ? 1 : 0);
+    sprite('slime', 0, 1 - Math.round(air * KIND.slime.hop.high), n);
     ctx.restore();
   }
 
@@ -728,7 +924,7 @@
     ctx.restore();
   }
 
-  function drawAny(who, x, y) { (who.kind === 'slime' ? drawSlime : who.kind === 'ghost' ? drawGhost : who.kind === 'cat' ? drawCat : figure)(who, x, y); }
+  function drawAny(who, x, y) { ({ slime: drawSlime, ghost: drawGhost, cat: drawCat, goose: drawDuck }[who.kind] || figure)(who, x, y); }
 
   /* What they think of it. */
   function bubble(kind, x, y) {
@@ -771,6 +967,20 @@
       [[42, 1], [43, 2], [44, 1], [45, 0], [46, -1]].forEach(function (p) { rect(INK, x + p[0], y + p[1], 1, 1); });
     }
     if (t === near) arrow(x + 24, y - 8 - bob);
+  }
+
+  /* One tile of a raised door: a gold spike on a wooden block. */
+  function drawSpike(x, y, up) {
+    rect('#000', x, y + 15 - up, 16, up + 1);
+    rect('#5a3d17', x + 1, y + 16 - up, 14, up - 1); rect('#7a5522', x + 1, y + 16 - up, 14, 1);
+    if (up > 6) rect('#3a270f', x + 4, y + 20 - up, 8, up - 7);
+    ctx.drawImage(atlas, 0, 48, T, T, x, y - up, T, T);
+    for (var i = 0; i < up; i++) {
+      var half = Math.ceil((i + 1) * 7 / 11), top = y + 11 - up - up + i + 1;
+      rect('#000', x + 7 - half, top, half * 2 + 2, 1);
+      rect('#dba63f', x + 8 - half, top, half, 1); rect('#94651f', x + 8, top, half, 1);
+      if (i > 2) rect('#f7d47a', x + 8 - Math.ceil(half / 2), top, 1, 1);
+    }
   }
 
   function drawPost(p, text, left) {
@@ -835,31 +1045,37 @@
         if (p.kind === 'brazier') sprite('flame', x + 8, y - 9, Math.floor(beat * 8 + i) % 4);
       }]);
     });
+    map.doors.forEach(function (d) {
+      var up = Math.round(d.up * 11);
+      if (up) DOOR.forEach(function (y) { layer.push([y + 0.98, function () { drawSpike(d.x * T, y * T, up); }]); });
+    });
     map.posts.forEach(function (p, i) {
       layer.push([p.y, function () { drawPost(p, signs[i + 1].name, i === 0); }]);
     });
     layer.push([map.ken.y, function () {
       var kx = Math.round(map.ken.x * T), ky = Math.round(map.ken.y * T);
-      figure({ kind: 'ken', dir: player.x < map.ken.x ? -1 : 1, moving: false, step: beat }, kx, ky);
-      if (near === things[0]) arrow(kx, ky - 32 - bob);
+      figure({ kind: 'ken', dir: player.x < map.ken.x ? -1 : 1, moving: false, step: beat, odd: 0, flow: 0 }, kx, ky);
+      if (near === things[0]) arrow(kx, ky - 34 - bob);
+      else if (seen.ken && beat % 9 < 1.8) bubble('tune', kx + 12, ky - 27);
       else if (!seen.ken) { rect(INK, kx - 2, ky - 36 - bob, 5, 10); rect('#ffd75e', kx - 1, ky - 35 - bob, 3, 5); rect('#ffd75e', kx - 1, ky - 29 - bob, 3, 2); }
     }]);
     /* The cat never stands in front of you. */
     var close = Math.hypot(cat.x - player.x, cat.y - player.y) < 1.2;
     layer.push([close ? Math.min(cat.y, player.y - 0.01) : cat.y, function () { drawCat(cat, snap(cat.x * T), snap(cat.y * T)); }]);
     crowd.forEach(function (w) {
+      if (Math.abs(w.x * T - cx - vw / 2) > vw / 2 + 24) return;
       layer.push([w.y, function () {
         var x = snap(w.x * T), y = snap(w.y * T);
         drawAny(w, x, y);
-        if (near && near.who === w) arrow(Math.round(x), Math.round(y) - 32 - bob);
-        else if (w.emoteFor > 0) bubble(w.emote, Math.round(x), Math.round(y) - (w.kind === 'slime' || w.kind === 'goose' ? 18 : 27));
+        if (near && near.who === w) arrow(Math.round(x), Math.round(y) - 35 - bob);
+        else if (w.emoteFor > 0) bubble(w.emote, Math.round(x), Math.round(y) - (w.kind === 'slime' || w.kind === 'goose' ? 20 : 30));
       }]);
     });
     layer.push([player.y, function () {
       var x = snap(player.x * T), y = snap(player.y * T);
       if (!demo) ctx.drawImage(ring, x - 12, y - 4);
-      ribbon(rope.map(function (p) { return [p.x, p.y - 1]; }), '#bf302f', '#74202b', 3, 4);
       figure(player, x, y);
+      ribbon(rope.map(function (p) { return [p.x, p.y]; }), '#d8383f', '#96233a', 3, 4);
     }]);
     layer.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (l) { l[1](); });
 
@@ -871,12 +1087,7 @@
     });
     light(0.25);
 
-    var lobby = map.rooms[0], from = (lobby.x - GAP / 2) * T, to = (lobby.x + lobby.w + GAP / 2) * T;
-    [[from, to - from], [0, from], [to, mw - to]].forEach(function (span, i) {
-      rect('rgba(5,4,9,' + (0.66 * (1 - lit[i])).toFixed(3) + ')', span[0], 0, span[1], mh);
-    });
-
-    ctx.globalCompositeOperation = 'lighter';    // fireflies show best where it's darkest
+    ctx.globalCompositeOperation = 'lighter';    // fireflies
     flies.forEach(function (f) {
       var shine = calm ? 0.6 : Math.max(0, Math.sin(f.t * 1.7) * 0.6 + 0.4), x = f.x * T, y = f.y * T - 10;
       if (shine < 0.05) return;
@@ -889,7 +1100,7 @@
     if (demo) return;
 
     if (speech) {
-      var sx = (speech.who.x * T - cx) * scale / dpr, sy = (speech.who.y * T - 30 - cy) * scale / dpr, w = sayBox.offsetWidth / 2 + 8;
+      var sx = (speech.who.x * T - cx) * scale / dpr, sy = (speech.who.y * T - 34 - cy) * scale / dpr, w = sayBox.offsetWidth / 2 + 8;
       sayBox.style.transform = 'translate(' + Math.round(Math.max(w, Math.min(root.clientWidth - w, sx))) + 'px,' + Math.round(Math.max(60, sy)) + 'px) translate(-50%,-100%)';
     }
     prompt.classList.toggle('is-off', !!speech);
@@ -905,7 +1116,7 @@
   function advance(dt) {
     for (var left = Math.min(dt, 0.12); left > 0.0005; left -= 1 / 60) {
       var step = Math.min(left, 1 / 60);
-      clock += step;
+      if (!calm) clock += step;
       update(step);
     }
   }
@@ -929,7 +1140,7 @@
     page.frame = requestAnimationFrame(pageTick);
     var dt = Math.max(0.001, Math.min((now - page.last) / 1000, 0.12));
     page.last = now;
-    if (!ground) return;
+    if (!ground || busy()) return;
     if (page.seen.hero) playHero(dt); else clock += dt;
     if (page.seen.ledge) playLedge(dt);
     playCat(dt);
@@ -949,7 +1160,7 @@
     demo = true;
     sizeTo(page.hero, 300);
     var l = map.rooms[0];
-    room = 0; lit = [1, 0, 0]; view = { x: l.x + l.w / 2, y: 9 };
+    room = 0; view = { x: l.x + l.w / 2, y: 9 };
     advance(dt);
     draw();
     demo = false;
@@ -959,8 +1170,8 @@
   function playLedge(dt) {
     sizeTo(page.ledge);
     var w = canvas.width / scale, h = canvas.height / scale, mouse = page.mouse && page.mouse.over ? page.mouse.x / 2 : -99;
-    if (!page.walkers) page.walkers = ['frog', 'goose', 'painter', 'robot', 'slime'].map(function (k, i) {
-      var b = being(k, w * (i + 0.4) / 5, 0); b.dir = i % 2 ? -1 : 1; b.wait = i % 3 ? 0 : 1; return b;
+    if (!page.walkers) page.walkers = POOL.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 5).map(function (c, i) {
+      var b = being(c.kind, w * (i + 0.4) / 5, 0); b.dir = i % 2 ? -1 : 1; b.wait = i % 3 ? 0 : 1; return b;
     });
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.imageSmoothingEnabled = false;
@@ -970,16 +1181,16 @@
       if (Math.abs(b.x - mouse) < 14 && b.wait <= 0) { b.wait = 1.6; b.dir = mouse < b.x ? -1 : 1; feel(b, 'wow'); }
       if (b.wait > 0) { b.wait -= dt; stepOn(b, false, dt); }
       else {
-        b.x += b.dir * KIND[b.kind].pace * 9 * dt * (b.kind === 'slime' ? (b.step % 0.7 > 0.25 ? 1.8 : 0) : 1);
+        b.x += b.dir * hopPace(b) * 13 * dt;
         stepOn(b, true, dt);
         if (Math.random() < dt * 0.12) { b.wait = 1 + Math.random() * 3; if (Math.random() < 0.5) feel(b, pick(['love', 'hm', 'tune'])); }
         else if (Math.random() < dt * 0.05) b.dir *= -1;
         /* Off one end, and somebody else comes back. */
-        if (b.x < -16 || b.x > w + 16) { b.kind = pick(['painter', 'prof', 'frog', 'robot', 'goose', 'slime']); b.dir = b.x < 0 ? 1 : -1; b.x = b.x < 0 ? -15 : w + 15; }
+        if (b.x < -16 || b.x > w + 16) { b.kind = pick(POOL).kind; b.dir = b.x < 0 ? 1 : -1; b.x = b.x < 0 ? -15 : w + 15; }
       }
       var x = Math.round(b.x * scale) / scale;
       drawAny(b, x, h - 1);
-      if (b.emoteFor > 0) bubble(b.emote, Math.round(x), h - (b.kind === 'slime' || b.kind === 'goose' ? 19 : 28));
+      if (b.emoteFor > 0) bubble(b.emote, Math.round(x), h - (b.kind === 'slime' || b.kind === 'goose' ? 20 : 30));
     });
   }
 
@@ -1040,6 +1251,8 @@
       canvas = screen; ctx = screen.getContext('2d');
       player.x = map.spawn.x; player.y = map.spawn.y; player.path = []; player.wait = 0;
       cat.x = player.x - 1.4; cat.y = player.y + 0.2; cat.path = [];
+      gather();
+      things.forEach(function (t) { if (t.load) { t.load(); t.load = null; } });
       room = -1; view = null; dust = []; rope = [];
       root.hidden = false;
       document.documentElement.classList.add('game-on');
