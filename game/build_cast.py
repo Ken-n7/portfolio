@@ -1,4 +1,4 @@
-"""Pose every character for every frame: game/cast/*.py -> game/cast.png.
+"""Pose every character for every frame: game/cast/*.py -> game/cast.webp.
 
 Run: python3 game/build_cast.py   (needs only Pillow)
 A character is a stack of flat layers. This file moves the layers, then inks the
@@ -255,8 +255,8 @@ if __name__ == "__main__":
     sheet = Image.new("RGBA", (W * CELLS, H * len(ORDER)))
     for i, name in enumerate(ORDER):
         sheet.paste(row(name, cast[name]), (0, i * H))
-    sheet.save(HERE / "cast.png", optimize=True)
-    print(f"cast.png: {sheet.width}x{sheet.height}, {len(ORDER)} characters")
+    sheet.save(HERE / "cast.webp", lossless=True, quality=100, method=6)
+    print(f"cast.webp: {sheet.width}x{sheet.height}, {len(ORDER)} characters")
 
     # What game.js has to agree with.
     tall = [FLOOR - sheet.crop((0, i * H, W * 8, i * H + H)).getbbox()[1] for i in range(len(ORDER))]

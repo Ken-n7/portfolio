@@ -1,4 +1,4 @@
-"""Draw game/atlas.png from scratch: original pixel art for the museum game.
+"""Draw game/atlas.webp from scratch: original pixel art for the museum game.
 
 Run: python3 game/build_atlas.py   (needs only Pillow)
 Everything here is drawn by this script; no sprite comes from another game or pack.
@@ -10,7 +10,7 @@ from pathlib import Path
 
 from PIL import Image, ImageColor, ImageDraw
 
-OUT = Path(__file__).with_name("atlas.png")
+OUT = Path(__file__).with_name("atlas.webp")
 INK = "#0b0a10"
 atlas = Image.new("RGBA", (256, 256))
 cells = []
@@ -507,5 +507,5 @@ for x, y, w, h in cells:
     covered.paste(1, (x, y, x + w, y + h))
 stray = Image.composite(Image.new("L", atlas.size), atlas.getchannel("A"), covered)
 assert atlas.size == (256, 256) and not stray.getbbox()
-atlas.save(OUT, optimize=True)
+atlas.save(OUT, lossless=True, quality=100, method=6)
 print(f"{OUT.name}: {atlas.width}x{atlas.height}, {len(cells)} cells, no bleed")

@@ -175,7 +175,7 @@ def note(canvas, text, alpha):
     return overlay(canvas, draw)
 
 
-ICON = Image.open(PREVIEWS / "relivetv.png").convert("RGBA")
+ICON = Image.open(PREVIEWS / "relivetv.webp").convert("RGBA")
 VIDEO = (31, 70, 1149, 699)  # the player picture inside the desktop take
 # real channel footage, blurred behind the cards: (take time, playback speed); clean playback, no buffering
 BACKDROPS = {"intro": (216.6, .65), "disclaimer": (158.4, .5), "outro": (216.9, .6)}  # Red Bull stays before 220.5, where an old-film effect starts

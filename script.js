@@ -415,7 +415,7 @@
   function loadMuseum() {
     if (gameScript) return;                    // already on its way
     gameScript = document.createElement('script');
-    gameScript.src = 'game/game.js?v=28';
+    gameScript.src = 'game/game.js?v=29';
     gameScript.onload = syncMode;
     gameScript.onerror = function () {         // offline: stay on the site, allow a retry
       gameScript.remove();

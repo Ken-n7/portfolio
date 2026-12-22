@@ -310,7 +310,7 @@
     var waiting = 2, ready = function () { if (!--waiting) ground = paintGround(); };
     atlas = new Image(); people = new Image();
     atlas.onload = people.onload = ready;
-    atlas.src = 'game/atlas.png?v=14'; people.src = 'game/cast.png?v=4';
+    atlas.src = 'game/atlas.webp?v=15'; people.src = 'game/cast.webp?v=5';
     listen();
   }
 
@@ -373,8 +373,9 @@
 
   /* Walls and floor never change, so they are drawn once. */
   function paintGround() {
-    var c = document.createElement('canvas'), g = c.getContext('2d');
+    var c = document.createElement('canvas'), g = c.getContext('2d', { alpha: false });      // solid, so it copies instead of blending
     c.width = map.w * T; c.height = map.h * T;
+    g.fillStyle = '#050409'; g.fillRect(0, 0, c.width, c.height);
     var open = function (x, y) { return x >= 0 && y >= 0 && x < map.w && y < map.h && !!map.floor[y * map.w + x]; };
     var wall = function (x, y) {
       if (open(x, y)) return false;
@@ -792,7 +793,7 @@
   /* Just clear of the top of someone's head, in tiles. */
   function headOf(at, kind) { return at.y - (tall(kind) + 2) / T; }
 
-  /* Anyone in cast.png. They all face right in there; the frame flips. */
+  /* Anyone in cast.webp. They all face right in there; the frame flips. */
   function figure(who, x, y) {
     var k = KIND[who.kind], n = Math.floor(who.step), air = hopAt(who);
     var cell = who.moving ? 8 + n % 8 : calm ? 0 : n < 0 ? 18 : who.lid > 0 ? (n % 8 < 4 ? 16 : 17) : n % 8;
@@ -882,11 +883,12 @@
     var vw = canvas.width / scale, vh = canvas.height / scale, mw = map.w * T, mh = map.h * T;
     var snap = function (n) { return Math.round(n * scale) / scale; };
     var cx = snap(view.x * T - vw / 2), cy = snap(view.y * T - vh / 2);
+    var inView = function (x) { return Math.abs(x - cx - vw / 2) < vw / 2 + 64; };       // near enough that some of it might show
     var beat = calm ? 0 : clock, bob = beat * 2.5 % 1 > 0.5 ? 1 : 0;
 
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.imageSmoothingEnabled = false;
-    rect('#050409', 0, 0, vw + 1, vh + 1);
+    if (cx < 0 || cy < 0 || cx + vw > mw || cy + vh > mh) rect('#050409', 0, 0, vw + 1, vh + 1);      // the ground covers the rest
     ctx.setTransform(scale, 0, 0, scale, Math.round(-cx * scale), Math.round(-cy * scale));
     ctx.drawImage(ground, 0, 0);
 
@@ -894,7 +896,7 @@
        outlines and dark colours stay dark. */
     var fires = map.props.filter(function (p) { return p.kind === 'brazier'; }).map(function (p, i) {
       return [Math.round(p.x * T) + 8, Math.round(p.y * T) - 14, i];
-    });
+    }).filter(function (f) { return inView(f[0]); });
     var light = function (strength) {
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = strength;
@@ -917,9 +919,10 @@
     /* Everything standing on the floor, back to front. */
     var layer = [];
     things.forEach(function (t) {
-      if (t.slot) layer.push([t.slot.y + 2.5, function () { drawStand(t, bob); }]);
+      if (t.slot && inView(t.slot.x * T)) layer.push([t.slot.y + 2.5, function () { drawStand(t, bob); }]);
     });
     map.props.forEach(function (p, i) {
+      if (!inView(p.x * T)) return;
       var a = ATLAS[p.kind], x = Math.round(p.x * T), y = Math.round(p.y * T);
       layer.push([p.y, function () {
         cast(x + 2, y - 1, a[2] - 4);
@@ -928,7 +931,7 @@
       }]);
     });
     map.posts.forEach(function (p, i) {
-      layer.push([p.y, function () { drawPost(p, signs[i + 1].name, i === 0); }]);
+      if (inView(p.x * T)) layer.push([p.y, function () { drawPost(p, signs[i + 1].name, i === 0); }]);
     });
     layer.push([map.ken.y, function () {
       var kx = Math.round(map.ken.x * T), ky = Math.round(map.ken.y * T);
@@ -946,7 +949,7 @@
       if (cat.emoteFor > 0) bubble(cat.emote, Math.round(x), Math.round(y) - tall('cat'));
     }]);
     crowd.forEach(function (w) {
-      if (Math.abs(w.x * T - cx - vw / 2) > vw / 2 + 24) return;
+      if (!inView(w.x * T)) return;
       layer.push([w.y, function () {
         var x = snap(w.x * T), y = snap(w.y * T);
         drawAny(w, x, y);
@@ -972,7 +975,7 @@
     ctx.globalCompositeOperation = 'lighter';    // fireflies
     flies.forEach(function (f) {
       var shine = calm ? 0.6 : Math.max(0, Math.sin(f.t * 1.7) * 0.6 + 0.4), x = f.x * T, y = f.y * T - 10;
-      if (shine < 0.05) return;
+      if (shine < 0.05 || !inView(x)) return;
       ctx.globalAlpha = shine;
       ctx.drawImage(glint, x - 6, y - 6, 12, 12);
       rect('#e9ff8a', x - 0.5, y - 0.5, 1, 1);
