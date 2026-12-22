@@ -409,13 +409,13 @@
     }
     if (wanted) { window.Museum.start(reduced); return; }
     window.Museum.stop();
-    if (lively) window.Museum.live();
+    if (lively) window.Museum.live();          // no-op if it is already running
   }
 
   function loadMuseum() {
     if (gameScript) return;                    // already on its way
     gameScript = document.createElement('script');
-    gameScript.src = 'game/game.js?v=17';
+    gameScript.src = 'game/game.js?v=19';
     gameScript.onload = syncMode;
     gameScript.onerror = function () {         // offline: stay on the site, allow a retry
       gameScript.remove();

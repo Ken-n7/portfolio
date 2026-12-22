@@ -144,20 +144,20 @@
     gateShut: [0, 48, 16, 16], gateOpen: [16, 48, 16, 16], crate: [32, 48, 16, 24], brazier: [48, 48, 16, 24],
     flame: [64, 48, 12, 16], plant: [112, 48, 16, 24], statue: [128, 48, 16, 32], chest: [144, 48, 20, 16],
     skull: [164, 48, 16, 10], stand: [128, 128, 48, 40],
-    player: [0, 80, 20, 24], ken: [20, 80, 20, 24], witch: [40, 80, 20, 24], prof: [60, 80, 20, 24], frog: [80, 80, 20, 24],
-    robot: [100, 80, 20, 24], catSit: [0, 104, 16, 18], catRun: [16, 104, 20, 16], goose: [36, 104, 16, 18],
-    slime: [52, 104, 18, 16], ghost: [106, 104, 16, 18]
+    player: [0, 80, 26, 26], ken: [26, 80, 26, 26], painter: [52, 80, 26, 26], prof: [78, 80, 26, 26], frog: [104, 80, 26, 26],
+    robot: [130, 80, 26, 26], catSit: [0, 106, 18, 18], catRun: [18, 106, 22, 16], goose: [40, 106, 18, 18],
+    slime: [58, 106, 21, 16], ghost: [121, 106, 16, 18]
   };
   /* How each body meets the floor: how far apart the feet are, their colour, and
      how fast it likes to walk. */
   var KIND = {
-    player: { feet: 4 }, ken: { feet: 4 }, witch: { feet: 3, pace: 2.6 }, prof: { feet: 3, pace: 1.7 },
-    frog: { feet: 3, pace: 3.4 }, robot: { feet: 3, pace: 2.2 }, goose: { feet: 2, foot: '#cf6a1c', pace: 2.4 },
+    player: { feet: 4 }, ken: { feet: 4 }, painter: { feet: 4, pace: 2.4 }, prof: { feet: 4, pace: 1.7 },
+    frog: { feet: 4, pace: 3.4 }, robot: { feet: 4, pace: 2.2 }, goose: { feet: 2, foot: '#cf6a1c', pace: 2.4 },
     slime: { pace: 2.2 }, ghost: { pace: 1.5 }, cat: { pace: 2.8 }
   };
   /* Who else is in tonight. */
   var CROWD = [
-    { kind: 'witch', name: 'Mags', lines: ['I came for potions. I found web apps.', 'That cat keeps judging me.'] },
+    { kind: 'painter', name: 'Mags', lines: ['I only came for the lighting.', 'That cat keeps judging me.'] },
     { kind: 'prof', name: 'Old Bert', lines: ['In my day everything was one PHP file.', 'Mind the slime. It does not mind you.'] },
     { kind: 'frog', name: 'Tad', lines: ["I'm not lost. I'm exploring.", 'Do fireflies bite?'] },
     { kind: 'robot', name: 'Bolt', lines: ['Beep. The screens wake up when you get close.', 'Beep. The email address works. I checked.'] },
@@ -260,7 +260,7 @@
     glow = makeGlow('255,170,70', 0.26); glint = makeGlow('200,255,110', 0.42); ring = makeRing();
     atlas = new Image();
     atlas.onload = function () { ground = paintGround(); };
-    atlas.src = 'game/atlas.png?v=7';
+    atlas.src = 'game/atlas.png?v=8';
     listen();
   }
 
@@ -609,7 +609,7 @@
 
   /* The scarf is a short rope tied at the neck, so it whips round when you turn. */
   function swing(dt) {
-    var nx = player.x * T - player.dir * 6, ny = player.y * T - 7;
+    var nx = player.x * T - player.dir * 6, ny = player.y * T - 9;
     if (!rope.length || Math.hypot(rope[0].x - nx, rope[0].y - ny) > 40) {
       rope = [];
       for (var i = 0; i < 9; i++) rope.push({ x: nx - player.dir * i, y: ny + i * 0.6, px: nx - player.dir * i, py: ny + i * 0.6 });
@@ -680,8 +680,8 @@
     ctx.save(); ctx.translate(x, y); ctx.scale(who.dir, 1);
     [p + Math.PI, p].forEach(function (q, i) {
       var fx = run ? Math.round(Math.cos(q) * 4) : (i ? k.feet : -k.feet), lift = run ? Math.round(Math.max(0, Math.sin(q)) * 2) : 0;
-      rect(foot, fx - 1, -4 - lift, 3, 4);
-      if (k.foot) rect('#000', fx - 1, -lift, 3, 1);
+      rect(foot, fx - 1, -4 - lift, 3, 3);              // a tab, one pixel narrower where it lands
+      rect(k.foot ? '#000' : foot, fx - 1, -1 - lift, 2, 1);
     });
     var a = ATLAS[who.kind], lean = run ? 1 : 0, top = -2 - a[3] + up, neck = a[3] - 6;
     /* The head leads a step ahead of the body when they hurry. */
@@ -698,14 +698,14 @@
       var bend = run ? 2.9 + Math.sin(t * 13 - i * 0.6) * 0.35 : 2.5 + Math.sin(t * 2.6 - i * 0.35) * 0.9 + i * 0.12, prev = tail[i - 1];
       tail.push(i ? [prev[0] + Math.cos(bend) * 1.5, prev[1] - Math.abs(Math.sin(bend)) * 1.5] : [run ? -8 : -4, (run ? -7 : -3) + hop]);
     }
-    ribbon(tail, '#6b4638', '#3f2a2a');
+    ribbon(tail, '#5f4038', '#38242a');
     if (run) [[-6, 0], [-3, 1], [4, 1], [7, 0]].forEach(function (f) {
       var q = t * 13 + f[1] * Math.PI;
       rect('#000', f[0] - 1 + Math.round(Math.cos(q) * 2), -4, 4, 4 - Math.round(Math.max(0, Math.sin(q))));
-      rect('#6b4638', f[0] + Math.round(Math.cos(q) * 2), -4, 2, 3 - Math.round(Math.max(0, Math.sin(q))));
+      rect('#5f4038', f[0] + Math.round(Math.cos(q) * 2), -4, 2, 3 - Math.round(Math.max(0, Math.sin(q))));
     });
     sprite(run ? 'catRun' : 'catSit', 0, run ? -2 + hop : 1);
-    if (!run && t % 3.4 > 3.25) rect('#6b4638', -2, -9, 7, 2);          // a slow blink
+    if (!run && t % 3.4 > 3.25) rect('#5f4038', -2, -9, 7, 2);          // a slow blink
     ctx.restore();
   }
 
@@ -855,8 +855,8 @@
     layer.push([player.y, function () {
       var x = snap(player.x * T), y = snap(player.y * T);
       if (!demo) ctx.drawImage(ring, x - 12, y - 4);
-      ribbon(rope.map(function (p) { return [p.x, p.y]; }), '#e8413c', '#9a2140');
       figure(player, x, y);
+      ribbon(rope.map(function (p) { return [p.x, p.y]; }), '#bf302f', '#74202b');
     }]);
     layer.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (l) { l[1](); });
 
@@ -910,7 +910,7 @@
   function tick(now) {
     if (!running) return;
     frame = requestAnimationFrame(tick);
-    var dt = (now - last) / 1000;
+    var dt = Math.max(0.001, (now - last) / 1000);     // the first frame can be stamped before we started
     last = now;
     if (!ground || busy()) return;           // a dialog covers the room; rest
     advance(dt);
@@ -924,7 +924,7 @@
   function pageTick(now) {
     if (running) { page.frame = 0; return; }
     page.frame = requestAnimationFrame(pageTick);
-    var dt = Math.min((now - page.last) / 1000, 0.12);
+    var dt = Math.max(0.001, Math.min((now - page.last) / 1000, 0.12));
     page.last = now;
     if (!ground) return;
     if (page.seen.hero) playHero(dt); else clock += dt;
@@ -956,7 +956,7 @@
   function playLedge(dt) {
     sizeTo(page.ledge);
     var w = canvas.width / scale, h = canvas.height / scale, mouse = page.mouse && page.mouse.over ? page.mouse.x / 2 : -99;
-    if (!page.walkers) page.walkers = ['frog', 'goose', 'witch', 'robot', 'slime'].map(function (k, i) {
+    if (!page.walkers) page.walkers = ['frog', 'goose', 'painter', 'robot', 'slime'].map(function (k, i) {
       var b = being(k, w * (i + 0.4) / 5, 0); b.dir = i % 2 ? -1 : 1; b.wait = i % 3 ? 0 : 1; return b;
     });
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -972,7 +972,7 @@
         if (Math.random() < dt * 0.12) { b.wait = 1 + Math.random() * 3; if (Math.random() < 0.5) feel(b, pick(['love', 'hm', 'tune'])); }
         else if (Math.random() < dt * 0.05) b.dir *= -1;
         /* Off one end, and somebody else comes back. */
-        if (b.x < -16 || b.x > w + 16) { b.kind = pick(['witch', 'prof', 'frog', 'robot', 'goose', 'slime']); b.dir = b.x < 0 ? 1 : -1; b.x = b.x < 0 ? -15 : w + 15; }
+        if (b.x < -16 || b.x > w + 16) { b.kind = pick(['painter', 'prof', 'frog', 'robot', 'goose', 'slime']); b.dir = b.x < 0 ? 1 : -1; b.x = b.x < 0 ? -15 : w + 15; }
       }
       var x = Math.round(b.x * scale) / scale;
       drawAny(b, x, h - 1);
@@ -1056,6 +1056,7 @@
       document.documentElement.classList.remove('game-on');
       var play = document.querySelector('.site-nav .nav-cta');
       if (play) play.focus({ preventScroll: true });
+      if (page) window.Museum.live();            // the page picks up where it left off
     },
     /* Never called for people who asked for less motion. */
     live: function () {
