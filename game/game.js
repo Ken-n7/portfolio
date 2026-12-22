@@ -67,7 +67,7 @@
       { kind: 'crate', x: right.x + 0.1, y: 3.6 });
     props.forEach(function (p) { blocks.push({ x: p.x + 0.05, y: p.y - 0.75, w: 0.9, h: 0.7 }); });
     var ken = { x: mid, y: 6.2 };
-    blocks.push({ x: ken.x - 0.5, y: ken.y - 0.6, w: 1, h: 1.1 });
+    blocks.push({ x: ken.x - 0.5, y: ken.y - 0.6, w: 1, h: 1.5 });
     var posts = [{ x: lobby.x + 0.6, y: 6.4 }, { x: end - 4.1, y: 6.4 }];
     posts.forEach(function (p) { blocks.push({ x: p.x + 1.55, y: p.y - 0.4, w: 0.4, h: 0.4 }); });
 
@@ -99,18 +99,19 @@
   var ATLAS = {          // mirrors build_atlas.py: x, y, width, height
     gateShut: [0, 48, 16, 16], gateOpen: [16, 48, 16, 16], crate: [32, 48, 16, 24], brazier: [48, 48, 16, 24],
     flame: [64, 48, 12, 16], plant: [112, 48, 16, 24], statue: [128, 48, 16, 32], chest: [144, 48, 20, 16],
-    skull: [164, 48, 16, 10], player: [0, 80, 20, 24], ken: [0, 104, 20, 24], cat: [0, 128, 20, 16],
+    skull: [164, 48, 16, 10], player: [0, 80, 22, 24], ken: [0, 104, 22, 24], cat: [0, 128, 20, 16],
     stand: [128, 128, 48, 40]
   };
   var NEON = ['#e0444f', '#8b68ff', '#4fc4cc'];
   var INK = '#0b0a10';
-  var SPEED = 5.4;       // tiles per second
+  var SPEED = 6;         // tiles per second
   var KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
                ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
 
   var root, canvas, ctx, prompt, promptText, banner, bars, rooms, stage, act, stick, knob, talk;
   var atlas, map, ground, glow, ring, things, signs, halls, lit = [1, 0, 0];
   var player, cat, near, room, seen = {}, held = {}, joy = { id: null, x: 0, y: 0 };
+  var view = null, dust = [], puff = 0;
   var running = false, calm = false, frame = 0, last = 0, clock = 0, scale = 4, dpr = 1, bannerTimer = 0;
 
   function sectionInfo(id) {
@@ -156,7 +157,7 @@
     signs = [{ name: 'Lobby', note: 'Talk to Ken, or pick a door' }].concat(halls);
     map = buildMap(halls[0].cards.length, halls[1].cards.length);
     things = [{ x: map.ken.x, y: map.ken.y + 0.6, label: 'Talk to Ken', verb: 'Talk',
-                id: 'ken', top: map.ken.y - 1.7, use: function () { seen.ken = true; talk.showModal(); } }];
+                id: 'ken', top: map.ken.y - 2, use: function () { seen.ken = true; talk.showModal(); } }];
     halls.forEach(function (hall, h) {
       hall.cards.forEach(function (card, i) {
         var slot = map.slots[h][i], img = new Image();
@@ -170,12 +171,12 @@
       });
     });
 
-    player = { x: map.spawn.x, y: map.spawn.y, dir: 1, step: 0, moving: false };
+    player = { x: map.spawn.x, y: map.spawn.y, dir: 1, step: 0, moving: false, vx: 0, vy: 0, trail: 0 };
     cat = { x: player.x - 1.4, y: player.y + 0.2, dir: 1, step: 0, moving: false };
     glow = makeGlow(); ring = makeRing();
     atlas = new Image();
     atlas.onload = function () { ground = paintGround(); };
-    atlas.src = 'game/atlas.png?v=5';
+    atlas.src = 'game/atlas.png?v=6';
     listen();
   }
 
@@ -205,13 +206,13 @@
      stays as blocky as everything else. */
   function makeRing() {
     var c = document.createElement('canvas'), g = c.getContext('2d');
-    c.width = 22; c.height = 10;
-    for (var y = 0; y < 10; y++) for (var x = 0; x < 22; x++) {
-      var d = Math.hypot((x - 10.5) / 10.5, (y - 4.5) / 4.5);
-      if (d > 1.02 || d < 0.84) continue;
-      g.fillStyle = '#4fc97c';
-      g.fillRect(x, y, 1, 1);
-    }
+    c.width = 24; c.height = 7;
+    g.fillStyle = '#4fc97c';
+    [[7, 10], [3, 4], [1, 2], [0, 1]].forEach(function (run, y) {     // a quarter, mirrored
+      [y, 6 - y].forEach(function (row) {
+        g.fillRect(run[0], row, run[1], 1); g.fillRect(24 - run[0] - run[1], row, run[1], 1);
+      });
+    });
     return c;
   }
 
@@ -326,7 +327,7 @@
 
   function stepOn(who, moving, dt) {
     if (who.moving !== moving) { who.moving = moving; who.step = 0; }
-    who.step += dt * (moving ? 11 : 2);
+    who.step += dt * (moving ? 12 : 2.2);
   }
 
   function update(dt) {
@@ -334,12 +335,30 @@
     var dy = (held.down ? 1 : 0) - (held.up ? 1 : 0) + joy.y;
     var d = Math.hypot(dx, dy);
     if (d > 1) { dx /= d; dy /= d; }
-    if (d) {
-      if (Math.abs(dx) > 0.05) player.dir = dx < 0 ? -1 : 1;
-      if (isFree(map, player.x + dx * SPEED * dt, player.y)) player.x += dx * SPEED * dt;
-      if (isFree(map, player.x, player.y + dy * SPEED * dt)) player.y += dy * SPEED * dt;
-    }
+    if (Math.abs(dx) > 0.05) player.dir = dx < 0 ? -1 : 1;
+    /* Up to speed in a blink, and a short slide to a stop. */
+    var grip = Math.min(1, dt * 20), fromX = player.x, fromY = player.y;
+    player.vx += (dx * SPEED - player.vx) * grip;
+    player.vy += (dy * SPEED - player.vy) * grip;
+    if (isFree(map, player.x + player.vx * dt, player.y)) player.x += player.vx * dt; else player.vx = 0;
+    if (isFree(map, player.x, player.y + player.vy * dt)) player.y += player.vy * dt; else player.vy = 0;
     stepOn(player, !!d, dt);
+    player.trail += ((d ? 1 : 0) - player.trail) * Math.min(1, dt * 9);
+
+    /* Feet kick up a little dust. */
+    puff -= dt;
+    if (!d) puff = 0;
+    else if (puff <= 0 && !calm && Math.hypot(player.x - fromX, player.y - fromY) > SPEED * dt * 0.3) {
+      puff = 0.26;
+      dust.push({ x: player.x - dx * 0.4, y: player.y - 0.05, dx: -dx, age: 0 });
+    }
+    dust = dust.filter(function (p) { return (p.age += dt) < 0.4; });
+
+    /* The camera eases after you instead of being bolted on. */
+    if (!view || calm) view = { x: player.x, y: player.y };
+    var ease = 1 - Math.exp(-dt * 7);
+    view.x += (player.x - view.x) * ease;
+    view.y += (player.y - view.y) * ease;
 
     /* The cat trails along and ignores furniture, as cats do. */
     var cx = player.x - cat.x, cy = player.y - cat.y, cd = Math.hypot(cx, cy);
@@ -419,15 +438,26 @@
   /* A quiet shadow on the floor just in front of something. */
   function cast(x, y, w) { rect('rgba(6,5,12,0.3)', x, y, w, 3); }
 
-  /* The four corner ticks that mean "this one". */
-  function brackets(x, y, w, h) {
-    [[INK, 1], ['#ffffff', 0]].forEach(function (p) {
-      [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]].forEach(function (c) {
-        var o = p[1];
-        rect(p[0], Math.min(c[0], c[0] + c[2] * 4) - o, c[1] - o, 5 + o * 2, 1 + o * 2);
-        rect(p[0], c[0] - o, Math.min(c[1], c[1] + c[3] * 4) - o, 1 + o * 2, 5 + o * 2);
-      });
-    });
+  /* The white arrow that means "this one". */
+  function arrow(x, y) {
+    rect(INK, x - 5, y - 1, 11, 3);
+    for (var i = 0; i < 5; i++) {
+      rect(INK, x - 5 + i, y + i, 11 - i * 2, 2);
+      rect('#ffffff', x - 4 + i, y + i, 9 - i * 2, 1);
+    }
+  }
+
+  /* The end of the scarf: streams out behind at a run, hangs when you stop. */
+  function scarf(x, y, dir) {
+    var t = calm ? 0 : clock, out = calm ? 0 : player.trail, n = 13, back = -dir, bits = [];
+    for (var i = 0; i < n; i++) {
+      var wave = Math.sin(t * 15 - i * 0.5) * 1.5 * out * (i / n);
+      var idle = Math.sin(t * 2.4 - i * 0.4) * 0.8 * (1 - out) * (i / n);
+      bits.push([Math.round(x + back * (6 + i * (0.3 + 0.7 * out)) + idle),
+                 Math.round(y - 7 + i * 0.5 * (1 - out) + wave), i > n - 3 ? 1 : 2]);
+    }
+    bits.forEach(function (b) { rect(INK, b[0] - 1, b[1] - 1, 3, b[2] + 2); });
+    bits.forEach(function (b, i) { rect('#d8433f', b[0], b[1], 1, b[2]); rect('#a32c38', b[0], b[1] + b[2] - 1, 1, 1); });
   }
 
   function drawStand(t, bob) {
@@ -437,6 +467,7 @@
     ctx.fillStyle = t.tint;
     ctx.beginPath(); ctx.moveTo(x + 5, y + 40); ctx.lineTo(x + 43, y + 40); ctx.lineTo(x + 49, y + 52); ctx.lineTo(x - 1, y + 52); ctx.fill();
     ctx.globalAlpha = 1;
+    if (t === near) rect('#e8eaf0', x - 1, y - 1, 50, 34);
     sprite('stand', x + 24, y + 40);
     rect(NEON[roomAt(t.slot.x)], x + 5, y + 37, 38, 1);
     if (t.art) {
@@ -448,7 +479,7 @@
       rect(INK, x + 40, y - 3, 9, 8); rect('#58e08a', x + 41, y - 2, 7, 6);
       [[42, 1], [43, 2], [44, 1], [45, 0], [46, -1]].forEach(function (p) { rect(INK, x + p[0], y + p[1], 1, 1); });
     }
-    if (t === near) brackets(x - 3 - bob, y - 3 - bob, 53 + bob * 2, 45 + bob * 2);
+    if (t === near) arrow(x + 24, y - 8 - bob);
   }
 
   function drawPost(p, text, left) {
@@ -467,7 +498,7 @@
   function draw() {
     var vw = canvas.width / scale, vh = canvas.height / scale, mw = map.w * T, mh = map.h * T;
     var snap = function (n) { return Math.round(n * scale) / scale; };
-    var cx = snap(player.x * T - vw / 2), cy = snap(player.y * T - 14 - vh / 2);
+    var cx = snap(view.x * T - vw / 2), cy = snap(view.y * T - 14 - vh / 2);
     var beat = calm ? 0 : clock, bob = beat * 2.5 % 1 > 0.5 ? 1 : 0;
 
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -493,6 +524,13 @@
     };
     light(1);
 
+    dust.forEach(function (p) {
+      var px = Math.round((p.x + p.dx * p.age * 1.5) * T), py = Math.round((p.y - p.age * 0.4) * T), n = p.age < 0.2 ? 2 : 1;
+      ctx.globalAlpha = 1 - p.age * 1.8;
+      rect('#b9bdc6', px, py, n + 1, n); rect('#8d919c', px + 4, py - 1, n, n);
+      ctx.globalAlpha = 1;
+    });
+
     /* Everything standing on the floor, back to front. */
     var layer = [];
     things.forEach(function (t) {
@@ -513,17 +551,19 @@
       var kx = Math.round(map.ken.x * T), ky = Math.round(map.ken.y * T);
       blob(kx, ky, 7);
       sprite('ken', kx, ky, Math.floor(beat * 2) % 2, player.x < map.ken.x);
-      if (near === things[0]) brackets(kx - 13 - bob, ky - 27 - bob, 26 + bob * 2, 29 + bob * 2);
+      if (near === things[0]) arrow(kx, ky - 32 - bob);
       else if (!seen.ken) { rect(INK, kx - 2, ky - 36 - bob, 5, 10); rect('#ffd75e', kx - 1, ky - 35 - bob, 3, 5); rect('#ffd75e', kx - 1, ky - 29 - bob, 3, 2); }
     }]);
-    layer.push([cat.y, function () {
+    /* The cat never stands in front of you. */
+    var close = Math.hypot(cat.x - player.x, cat.y - player.y) < 1.2;
+    layer.push([close ? Math.min(cat.y, player.y - 0.01) : cat.y, function () {
       var x = snap(cat.x * T), y = snap(cat.y * T);
       blob(x, y, 6); body('cat', cat, x, y, 2, 2);
     }]);
     layer.push([player.y, function () {
       var x = snap(player.x * T), y = snap(player.y * T);
-      blob(x, y, 7);
-      ctx.drawImage(ring, x - 11, y - 6);
+      ctx.drawImage(ring, x - 12, y - 4);
+      scarf(Math.round(x), Math.round(y), player.dir);
       body('player', player, x, y, 2, 4);
     }]);
     layer.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (l) { l[1](); });
@@ -543,7 +583,7 @@
 
     if (near) {                                  // the name hangs over whatever it belongs to
       var half = prompt.offsetWidth / 2 + 8, mx = near.slot ? near.slot.x + 1.5 : near.x;
-      var px = (mx * T - cx) * scale / dpr, py = ((near.top * T - 8) - cy) * scale / dpr;
+      var px = (mx * T - cx) * scale / dpr, py = ((near.top * T - 11) - cy) * scale / dpr;
       px = Math.max(half, Math.min(root.clientWidth - half, px));
       prompt.style.transform = 'translate(' + Math.round(px) + 'px,' + Math.round(Math.max(44, py)) + 'px) translate(-50%,-100%)';
     }
@@ -566,7 +606,7 @@
       if (!root) build();
       calm = reducedMotion;
       running = true;
-      room = -1;
+      room = -1; view = null; dust = [];
       root.hidden = false;
       document.documentElement.classList.add('game-on');
       fit(); updateCount();

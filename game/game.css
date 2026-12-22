@@ -9,7 +9,7 @@
   --ink: #0B0A10;
   --outline: 2px 0 var(--ink), -2px 0 var(--ink), 0 2px var(--ink), 0 -2px var(--ink),
     2px 2px var(--ink), -2px 2px var(--ink), 2px -2px var(--ink), -2px -2px var(--ink);
-  --atlas: url('atlas.png?v=5');
+  --atlas: url('atlas.png?v=6');
   position: fixed;
   inset: 0;
   z-index: 60;
