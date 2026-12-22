@@ -90,8 +90,51 @@
 
   var REACH = 1.7;       // how close, in tiles, before you can interact
 
+  /* Visitors walk tile to tile. A node is where you'd stand in a tile, and
+     exists only if there is room to. */
+  function buildNodes(map) {
+    var nodes = {};
+    for (var y = 0; y < map.h; y++) for (var x = 0; x < map.w; x++) {
+      if (isFree(map, x + 0.5, y + 0.85)) nodes[y * map.w + x] = { x: x + 0.5, y: y + 0.85, id: y * map.w + x };
+    }
+    return nodes;
+  }
+
+  function nearestNode(nodes, x, y) {
+    var best = null, far = Infinity;
+    Object.keys(nodes).forEach(function (k) {
+      var d = Math.hypot(nodes[k].x - x, nodes[k].y - y);
+      if (d < far) { far = d; best = nodes[k]; }
+    });
+    return best;
+  }
+
+  /* Breadth first, corners cut only where both sides are clear. */
+  function findPath(map, nodes, from, to) {
+    var W = map.w, cameFrom = {}, queue = [from.id];
+    cameFrom[from.id] = -1;
+    while (queue.length) {
+      var id = queue.shift();
+      if (id === to.id) break;
+      [1, -1, W, -W, W + 1, W - 1, 1 - W, -W - 1].forEach(function (step, i) {
+        var next = id + step;
+        if (!nodes[next] || next in cameFrom) return;
+        if (i > 3) {
+          var dx = nodes[next].x > nodes[id].x ? 1 : -1;
+          if (!nodes[id + dx] || !nodes[next - dx]) return;
+        }
+        cameFrom[next] = id;
+        queue.push(next);
+      });
+    }
+    var path = [], at = to.id;
+    if (!(at in cameFrom)) return path;
+    while (at !== -1 && at !== from.id) { path.unshift(nodes[at]); at = cameFrom[at]; }
+    return path;
+  }
+
   if (typeof module !== 'undefined') {       // tests/museum.test.js
-    module.exports = { buildMap: buildMap, isFree: isFree, REACH: REACH };
+    module.exports = { buildMap: buildMap, isFree: isFree, REACH: REACH, buildNodes: buildNodes, nearestNode: nearestNode, findPath: findPath };
     return;
   }
 
@@ -100,19 +143,44 @@
   var ATLAS = {          // mirrors build_atlas.py: x, y, width, height
     gateShut: [0, 48, 16, 16], gateOpen: [16, 48, 16, 16], crate: [32, 48, 16, 24], brazier: [48, 48, 16, 24],
     flame: [64, 48, 12, 16], plant: [112, 48, 16, 24], statue: [128, 48, 16, 32], chest: [144, 48, 20, 16],
-    skull: [164, 48, 16, 10], player: [0, 80, 22, 24], ken: [0, 104, 22, 24], cat: [0, 128, 20, 16],
-    stand: [128, 128, 48, 40]
+    skull: [164, 48, 16, 10], stand: [128, 128, 48, 40],
+    player: [0, 80, 20, 24], ken: [20, 80, 20, 24], witch: [40, 80, 20, 24], prof: [60, 80, 20, 24], frog: [80, 80, 20, 24],
+    robot: [100, 80, 20, 24], catSit: [0, 104, 16, 18], catRun: [16, 104, 20, 16], goose: [36, 104, 16, 18],
+    slime: [52, 104, 18, 16], ghost: [106, 104, 16, 18]
+  };
+  /* How each body meets the floor: how far apart the feet are, their colour, and
+     how fast it likes to walk. */
+  var KIND = {
+    player: { feet: 4 }, ken: { feet: 4 }, witch: { feet: 3, pace: 2.6 }, prof: { feet: 3, pace: 1.7 },
+    frog: { feet: 3, pace: 3.4 }, robot: { feet: 3, pace: 2.2 }, goose: { feet: 2, foot: '#cf6a1c', pace: 2.4 },
+    slime: { pace: 2.2 }, ghost: { pace: 1.5 }, cat: { pace: 2.8 }
+  };
+  /* Who else is in tonight. */
+  var CROWD = [
+    { kind: 'witch', name: 'Mags', lines: ['I came for potions. I found web apps.', 'That cat keeps judging me.'] },
+    { kind: 'prof', name: 'Old Bert', lines: ['In my day everything was one PHP file.', 'Mind the slime. It does not mind you.'] },
+    { kind: 'frog', name: 'Tad', lines: ["I'm not lost. I'm exploring.", 'Do fireflies bite?'] },
+    { kind: 'robot', name: 'Bolt', lines: ['Beep. The screens wake up when you get close.', 'Beep. The email address works. I checked.'] },
+    { kind: 'goose', name: 'Goose', lines: ['Honk.', 'HONK.'] },
+    { kind: 'slime', name: 'Slime', lines: ['Blub.', '...blub?'] },
+    { kind: 'ghost', name: 'Ghost', lines: ['Boo. Sorry. Force of habit.'] }
+  ];
+  /* What goes in a thought bubble, 5x5. */
+  var EMOTE = {
+    love: ['#e8413c', '.#.#.#####.###...#..'], wow: ['#c77a22', '..#....#....#.......#..'],
+    hm: ['#40558f', '.###....#...#.........#..'], tune: ['#4c2b8c', '..##...#.#..#...##...##...']
   };
   var NEON = ['#e0444f', '#8b68ff', '#4fc4cc'];
   var INK = '#0b0a10';
-  var SPEED = 6;         // tiles per second
+  var SPEED = 6.6;       // tiles per second
   var KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
                ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
 
-  var root, canvas, ctx, prompt, promptText, banner, bars, rooms, act, stick, knob, talk;
+  var root, canvas, ctx, screen, prompt, promptText, banner, bars, rooms, act, stick, knob, talk;
   var atlas, map, ground, glow, ring, things, signs, halls, lit = [1, 0, 0];
-  var player, cat, near, room, seen = {}, held = {}, joy = { id: null, x: 0, y: 0 };
-  var view = null, dust = [], puff = 0;
+  var player, cat, glint, near, room, seen = {}, held = {}, joy = { id: null, x: 0, y: 0 };
+  var view = null, dust = [], puff = 0, rope = [], crowd = [], flies = [], nodes, speech = null, sayBox;
+  var demo = false, pointer = null, page = null;       // the hero on the page is this same museum, playing itself
   var visited = {};
   var running = false, calm = false, frame = 0, last = 0, clock = 0, scale = 4, dpr = 1, bannerTimer = 0;
 
@@ -128,6 +196,7 @@
   function build() {
     root = document.createElement('div');
     root.className = 'game';
+    root.hidden = true;
     root.innerHTML =
       '<canvas class="game-view" tabindex="0" role="application" aria-label="Museum of builds. Move with the arrow keys or WASD and press E to interact. Every build is also listed in site mode."></canvas>' +
       '<dl class="game-bars">' + ['heart', 'shield', 'gem'].map(function (k) {
@@ -137,6 +206,7 @@
       '<div class="game-map" aria-hidden="true"><i></i><i></i><i></i></div></div>' +
       '<div class="game-banner" aria-live="polite"><strong></strong><span></span></div>' +
       '<p class="game-prompt" aria-live="polite" hidden><kbd>E</kbd><span></span></p>' +
+      '<p class="game-say" aria-live="polite" hidden></p>' +
       '<div class="game-stick" aria-hidden="true"><i></i></div>' +
       '<button type="button" class="game-act" aria-label="Look" disabled><i></i></button>' +
       '<dialog class="game-talk" aria-labelledby="talk-name"><div class="talk-face" aria-hidden="true"></div>' +
@@ -145,8 +215,8 @@
     document.body.appendChild(root);
 
     var $ = function (s) { return root.querySelector(s); };
-    canvas = $('.game-view'); ctx = canvas.getContext('2d');
-    prompt = $('.game-prompt'); promptText = $('.game-prompt span');
+    canvas = screen = $('.game-view'); ctx = canvas.getContext('2d');
+    sayBox = $('.game-say'); prompt = $('.game-prompt'); promptText = $('.game-prompt span');
     banner = $('.game-banner'); bars = root.querySelectorAll('.game-bars div');
     rooms = root.querySelectorAll('.game-map i');
     act = $('.game-act'); stick = $('.game-stick'); knob = $('.game-stick i'); talk = $('.game-talk');
@@ -173,12 +243,24 @@
       });
     });
 
-    player = { x: map.spawn.x, y: map.spawn.y, dir: 1, step: 0, moving: false, vx: 0, vy: 0, trail: 0 };
-    cat = { x: player.x - 1.4, y: player.y + 0.2, dir: 1, step: 0, moving: false };
-    glow = makeGlow(); ring = makeRing();
+    nodes = buildNodes(map);
+    player = being('player', map.spawn.x, map.spawn.y);
+    cat = being('cat', player.x - 1.4, player.y + 0.2);
+    crowd = CROWD.map(function (c, i) {
+      var n = pick(Object.keys(nodes).map(function (k) { return nodes[k]; }).filter(function (o) { return roomAt(o.x) === i % 3 * (i < 5 ? 1 : 0); }));
+      var who = being(c.kind, n.x, n.y);
+      who.name = c.name; who.lines = c.lines; who.said = 0; who.wait = i * 0.4;
+      things.push({ who: who, label: c.name, verb: 'Talk', id: c.kind, use: function () { speak(who); } });
+      return who;
+    });
+    for (var f = 0; f < 34; f++) {
+      var r = map.rooms[f % 3];
+      flies.push({ x: r.x + Math.random() * r.w, y: r.y + Math.random() * r.h, a: Math.random() * 6.3, t: Math.random() * 9, home: r });
+    }
+    glow = makeGlow('255,170,70', 0.26); glint = makeGlow('200,255,110', 0.42); ring = makeRing();
     atlas = new Image();
     atlas.onload = function () { ground = paintGround(); };
-    atlas.src = 'game/atlas.png?v=6';
+    atlas.src = 'game/atlas.png?v=7';
     listen();
   }
 
@@ -194,12 +276,16 @@
     return c;
   }
 
-  function makeGlow() {
+  function being(kind, x, y) {
+    return { kind: kind, x: x, y: y, dir: 1, moving: false, step: Math.random() * 3, path: [], wait: 0, emote: null, emoteFor: 0 };
+  }
+
+  function makeGlow(rgb, strength) {
     var c = document.createElement('canvas'), g = c.getContext('2d');
     c.width = c.height = 128;
     var r = g.createRadialGradient(64, 64, 4, 64, 64, 64);
-    r.addColorStop(0, 'rgba(255,170,70,0.26)');
-    r.addColorStop(1, 'rgba(255,130,40,0)');
+    r.addColorStop(0, 'rgba(' + rgb + ',' + strength + ')');
+    r.addColorStop(1, 'rgba(' + rgb + ',0)');
     g.fillStyle = r; g.fillRect(0, 0, 128, 128);
     return c;
   }
@@ -305,10 +391,16 @@
     });
     canvas.addEventListener('pointermove', function (e) {
       if (e.pointerId !== joy.id) return;
-      var dx = e.clientX - joy.ox, dy = e.clientY - joy.oy, d = Math.hypot(dx, dy), k = d > 33 ? 33 / d : 1;
-      knob.style.transform = 'translate(' + dx * k + 'px,' + dy * k + 'px)';
-      joy.x = d < 8 ? 0 : dx * k / 33;
-      joy.y = d < 8 ? 0 : dy * k / 33;
+      var dx = e.clientX - joy.ox, dy = e.clientY - joy.oy, d = Math.hypot(dx, dy), over = d > 33 ? 1 - 33 / d : 0;
+      /* Past the rim the base follows the thumb, so turning back is instant. */
+      if (over) {
+        joy.ox += dx * over; joy.oy += dy * over;
+        stick.style.left = joy.ox - 50 + 'px'; stick.style.top = joy.oy - 50 + 'px';
+      }
+      dx *= 1 - over; dy *= 1 - over;
+      knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+      /* Any real push is full speed. It's a run button, not a throttle. */
+      joy.x = d < 7 ? 0 : dx / Math.min(d, 33); joy.y = d < 7 ? 0 : dy / Math.min(d, 33);
     });
     ['pointerup', 'pointercancel'].forEach(function (n) {
       canvas.addEventListener(n, function (e) { if (e.pointerId === joy.id) dropStick(); });
@@ -321,7 +413,7 @@
       window.Museum.stop();
     });
     [talk, document.getElementById('project-dialog')].forEach(function (d) {
-      d.addEventListener('close', function () { if (running) { updateCount(); canvas.focus(); } });
+      d.addEventListener('close', function () { if (running) { updateCount(); screen.focus(); } });
     });
   }
 
@@ -329,53 +421,65 @@
 
   function stepOn(who, moving, dt) {
     if (who.moving !== moving) { who.moving = moving; who.step = 0; }
-    who.step += dt * (moving ? 12 : 2.2);
+    who.step += dt;
   }
 
-  function update(dt) {
-    var dx = (held.right ? 1 : 0) - (held.left ? 1 : 0) + joy.x;
-    var dy = (held.down ? 1 : 0) - (held.up ? 1 : 0) + joy.y;
-    var d = Math.hypot(dx, dy);
-    if (d > 1) { dx /= d; dy /= d; }
-    if (Math.abs(dx) > 0.05) player.dir = dx < 0 ? -1 : 1;
-    /* Up to speed in a blink, and a short slide to a stop. */
-    var grip = Math.min(1, dt * 20), fromX = player.x, fromY = player.y;
-    player.vx += (dx * SPEED - player.vx) * grip;
-    player.vy += (dy * SPEED - player.vy) * grip;
-    if (isFree(map, player.x + player.vx * dt, player.y)) player.x += player.vx * dt; else player.vx = 0;
-    if (isFree(map, player.x, player.y + player.vy * dt)) player.y += player.vy * dt; else player.vy = 0;
-    stepOn(player, !!d, dt);
-    player.trail += ((d ? 1 : 0) - player.trail) * Math.min(1, dt * 9);
+  /* Move, sliding along whatever is in the way and round its corners. */
+  function walk(dx, dy, dt) {
+    var go = SPEED * dt, x = player.x, y = player.y;
+    if (dx && isFree(map, x + dx * go, y)) player.x += dx * go;
+    else if (dx && Math.abs(dy) < 0.3) slip('y', x + dx * go, y, go);
+    x = player.x;
+    if (dy && isFree(map, x, y + dy * go)) player.y += dy * go;
+    else if (dy && Math.abs(dx) < 0.3) slip('x', x, y + dy * go, go);
+  }
 
-    /* Feet kick up a little dust. */
-    puff -= dt;
-    if (!d) puff = 0;
-    else if (puff <= 0 && !calm && Math.hypot(player.x - fromX, player.y - fromY) > SPEED * dt * 0.3) {
-      puff = 0.26;
-      dust.push({ x: player.x - dx * 0.4, y: player.y - 0.05, dx: -dx, age: 0 });
+  function slip(axis, x, y, go) {
+    for (var k = 0.1; k < 0.6; k += 0.1) for (var s = -1; s < 2; s += 2) {
+      if (!isFree(map, axis === 'x' ? x + s * k : x, axis === 'y' ? y + s * k : y)) continue;
+      var nx = player.x + (axis === 'x' ? s * go : 0), ny = player.y + (axis === 'y' ? s * go : 0);
+      if (isFree(map, nx, ny)) { player.x = nx; player.y = ny; }
+      return;
+    }
+  }
+
+  function puffAt(x, y, dx) { if (!calm) dust.push({ x: x, y: y, dx: dx, age: 0 }); }
+
+  function update(dt) {
+    if (demo) stroll(player, dt, 3.2);
+    else {
+      var dx = (held.right ? 1 : 0) - (held.left ? 1 : 0) + joy.x;
+      var dy = (held.down ? 1 : 0) - (held.up ? 1 : 0) + joy.y;
+      var d = Math.hypot(dx, dy);
+      if (d) { dx /= d; dy /= d; }
+      if (Math.abs(dx) > 0.05) player.dir = dx < 0 ? -1 : 1;
+      if (d && !player.moving) puffAt(player.x - dx * 0.4, player.y, -dx);
+      walk(dx, dy, dt);                  // no wind-up and no slide: you stop when you let go
+      stepOn(player, !!d, dt);
+      puff = d ? puff - dt : 0.18;
+      if (puff <= 0) { puff = 0.24; puffAt(player.x - dx * 0.4, player.y - 0.05, -dx); }
     }
     dust = dust.filter(function (p) { return (p.age += dt) < 0.4; });
+    swing(dt);
 
-    /* The camera eases after you instead of being bolted on. */
+    /* The camera stays close, half a tile behind at a full run. */
     if (!view || calm) view = { x: player.x, y: player.y };
-    var ease = 1 - Math.exp(-dt * 7);
+    var ease = demo ? 0 : 1 - Math.exp(-dt * 13);
     view.x += (player.x - view.x) * ease;
     view.y += (player.y - view.y) * ease;
 
-    /* The cat trails along and ignores furniture, as cats do. */
-    var cx = player.x - cat.x, cy = player.y - cat.y, cd = Math.hypot(cx, cy);
-    if (cd > 1.3) {
-      var pace = Math.min(SPEED * 1.05, (cd - 1.2) * 6) * dt / cd;
-      cat.x += cx * pace; cat.y += cy * pace;
-      if (Math.abs(cx) > 0.1) cat.dir = cx < 0 ? -1 : 1;
-    }
-    stepOn(cat, cd > 1.3, dt);
+    prowl(dt);
+    if (!calm) { crowd.forEach(function (w) { visit(w, dt); }); flies.forEach(function (f) { drift(f, dt); }); }
 
     var best = REACH, found = null;
     things.forEach(function (t) {
-      var far = Math.hypot(t.x - player.x, t.y - player.y);
+      if (t.who) { t.x = t.who.x; t.y = t.who.y; t.top = t.y - 1.9; }
+      /* Builds win over whoever happens to be standing at them. */
+      var far = Math.hypot(t.x - player.x, t.y - player.y) + (t.who ? 0.5 : 0);
       if (far < best) { best = far; found = t; }
     });
+    if (speech && (speech.left -= dt) < 0) { speech = null; sayBox.hidden = true; }
+    if (demo) found = null;
     if (found !== near) {
       near = found;
       prompt.hidden = !near;
@@ -386,7 +490,7 @@
     }
 
     var here = roomAt(player.x);
-    if (here !== room) {
+    if (here !== room && !demo) {
       room = here;
       [1, 0, 2].forEach(function (r, i) { rooms[i].className = r === room ? 'is-here' : ''; });
       root.style.setProperty('--neon', NEON[room]);
@@ -399,13 +503,131 @@
         bannerTimer = setTimeout(function () { banner.classList.remove('is-on'); }, 2600);
       }
     }
+    things.forEach(function (t) { t.watched = false; });
+    crowd.forEach(function (w) { if (w.looking && !w.path.length) w.looking.watched = true; });
     /* The museum is closed: a build sleeps until you walk up to it, and stays
-       half awake once you've opened it, so the halls light up as you explore. */
+       half awake once you've opened it, so the halls light up as you explore.
+       Visitors wake whatever they are looking at, too. */
     things.forEach(function (t) {
-      if (t.slot) t.on += ((t === near ? 1 : seen[t.id] ? 0.7 : 0) - t.on) * (calm ? 1 : Math.min(1, dt * 8));
+      if (t.slot) t.on += ((t === near ? 1 : seen[t.id] || t.watched ? 0.7 : 0) - t.on) * (calm ? 1 : Math.min(1, dt * 8));
     });
     /* Rooms you aren't in sit in the dark, and come up as you walk in. */
     lit = lit.map(function (v, i) { return v + ((i === room ? 1 : 0) - v) * Math.min(1, dt * 5); });
+  }
+
+  /* ---- Everyone else -------------------------------------------------- */
+
+  function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+
+  function feel(who, emote) { who.emote = emote; who.emoteFor = 1.6; }
+
+  function speak(who) {
+    speech = { who: who, left: 3.2 };
+    sayBox.textContent = who.lines[who.said++ % who.lines.length];
+    sayBox.hidden = false;
+    who.path = []; who.wait = Math.max(who.wait, 3.4);
+    who.dir = player.x < who.x ? -1 : 1;
+  }
+
+  /* Follow the path, if there is one. True while walking. */
+  function stroll(who, dt, pace) {
+    if (who.wait > 0) { who.wait -= dt; stepOn(who, false, dt); return false; }
+    if (!who.path.length) { choose(who); stepOn(who, false, dt); return false; }
+    var to = who.path[0], dx = to.x - who.x, dy = to.y - who.y, d = Math.hypot(dx, dy), go = pace * dt;
+    if (d <= go) {
+      who.x = to.x; who.y = to.y; who.path.shift();
+      if (!who.path.length) arrive(who);
+    } else {
+      who.x += dx / d * go; who.y += dy / d * go;
+      if (Math.abs(dx) > 0.05) who.dir = dx < 0 ? -1 : 1;
+    }
+    stepOn(who, true, dt);
+    return true;
+  }
+
+  /* Somewhere to go next: usually a build, now and then just a wander. */
+  function choose(who) {
+    var room = roomAt(who.x), builds = things.filter(function (t) { return t.slot; }), goal;
+    var here = builds.filter(function (t) { return roomAt(t.x) === room && t !== who.looking; });
+    who.looking = null;
+    if (demo) goal = pick(Object.keys(nodes).map(function (k) { return nodes[k]; }).filter(function (n) { return n.x > map.rooms[0].x && n.x < map.rooms[0].x + LOBBY_W; }));
+    else if (Math.random() < 0.7) {
+      who.looking = pick(here.length && Math.random() < 0.7 ? here : builds);
+      goal = nearestNode(nodes, who.looking.x + (Math.random() < 0.5 ? -1 : 1), who.looking.y);
+    } else goal = nodes[pick(Object.keys(nodes))];
+    if (who.kind === 'ghost') { who.path = [{ x: goal.x, y: goal.y }]; return; }     // walls are for the living
+    who.path = findPath(map, nodes, nearestNode(nodes, who.x, who.y), goal);
+  }
+
+  function arrive(who) {
+    who.wait = 1.2 + Math.random() * 3.5;
+    if (demo && Math.random() < 0.5) feel(who, pick(['love', 'hm', 'tune']));
+    if (who.looking) { who.dir = who.looking.x < who.x ? -1 : 1; feel(who, pick(['love', 'wow', 'hm', 'tune'])); }
+  }
+
+  function visit(who, dt) {
+    who.emoteFor -= dt;
+    var pace = KIND[who.kind].pace;
+    /* Slime only gets anywhere while it's in the air. */
+    if (who.kind === 'slime') pace *= who.step % 0.7 > 0.25 ? 1.8 : 0;
+    stroll(who, dt, pace);
+  }
+
+  /* The cat keeps up when you run and minds its own business when you don't. */
+  function prowl(dt) {
+    var dx = player.x - cat.x, dy = player.y - cat.y, d = Math.hypot(dx, dy);
+    cat.emoteFor -= dt;
+    if (d > 1.6 && player.moving || d > 3.2) {
+      var go = Math.min(SPEED * 1.15, 2 + (d - 1.2) * 5) * dt;
+      cat.x += dx / d * go; cat.y += dy / d * go; cat.path = []; cat.wait = 1 + Math.random() * 2;
+      if (Math.abs(dx) > 0.1) cat.dir = dx < 0 ? -1 : 1;
+      stepOn(cat, true, dt);
+      return;
+    }
+    if (!cat.path.length && cat.wait <= 0) {
+      var x = player.x + (Math.random() - 0.5) * 4, y = player.y + (Math.random() - 0.5) * 3;
+      if (isFree(map, x, y)) cat.path = [{ x: x, y: y }];
+      if (Math.random() < 0.3) feel(cat, 'love');
+    }
+    if (!cat.path.length) { cat.wait -= dt; stepOn(cat, false, dt); return; }
+    var to = cat.path[0], cx = to.x - cat.x, cy = to.y - cat.y, c = Math.hypot(cx, cy);
+    if (c < 0.08) { cat.path = []; cat.wait = 1.5 + Math.random() * 4; return; }
+    cat.x += cx / c * Math.min(c, 2.4 * dt); cat.y += cy / c * Math.min(c, 2.4 * dt);
+    if (Math.abs(cx) > 0.05) cat.dir = cx < 0 ? -1 : 1;
+    stepOn(cat, true, dt);
+  }
+
+  /* Fireflies wander, keep to their room, and scatter when someone runs through. */
+  function drift(f, dt) {
+    f.t += dt; f.a += (Math.random() - 0.5) * 6 * dt;
+    var r = f.home, dx = f.x - player.x, dy = f.y - (player.y - 0.7), d = Math.hypot(dx, dy) || 1, shy = d < 1.6 && player.moving ? (1.6 - d) * 5 : 0;
+    if (f.x < r.x + 0.5 || f.x > r.x + r.w - 0.5 || f.y < r.y || f.y > r.y + r.h - 0.5) f.a = Math.atan2(r.y + r.h / 2 - f.y, r.x + r.w / 2 - f.x);
+    f.x += (Math.cos(f.a) * 0.6 + dx / d * shy) * dt;
+    f.y += (Math.sin(f.a) * 0.45 + Math.sin(f.t * 2) * 0.2 + dy / d * shy) * dt;
+    if (demo && pointer) { f.x += (pointer.x - f.x) * 0.35 * dt; f.y += (pointer.y - f.y) * 0.35 * dt; }
+  }
+
+  /* The scarf is a short rope tied at the neck, so it whips round when you turn. */
+  function swing(dt) {
+    var nx = player.x * T - player.dir * 6, ny = player.y * T - 7;
+    if (!rope.length || Math.hypot(rope[0].x - nx, rope[0].y - ny) > 40) {
+      rope = [];
+      for (var i = 0; i < 9; i++) rope.push({ x: nx - player.dir * i, y: ny + i * 0.6, px: nx - player.dir * i, py: ny + i * 0.6 });
+    }
+    rope.forEach(function (p, i) {
+      if (!i) { p.x = nx; p.y = ny; return; }
+      var vx = (p.x - p.px) * 0.86, vy = (p.y - p.py) * 0.86;
+      p.px = p.x; p.py = p.y;
+      p.x += vx + -player.dir * (player.moving ? 60 : 34) * dt * dt * 6;
+      var ripple = calm ? 0 : Math.sin(clock * (player.moving ? 17 : 4) - i * 0.8) * (player.moving ? 130 : 26);
+      p.y += vy + ((player.moving ? 12 : 70) + ripple) * dt * dt * 6;
+    });
+    for (var n = 0; n < 4; n++) for (var k = 1; k < rope.length; k++) {
+      var a = rope[k - 1], b = rope[k], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, off = (d - 1.7) / d;
+      if (k === 1) { b.x -= dx * off; b.y -= dy * off; }
+      else { a.x += dx * off / 2; a.y += dy * off / 2; b.x -= dx * off / 2; b.y -= dy * off / 2; }
+      b.y = Math.min(b.y, player.y * T - 1);
+    }
   }
 
   function updateCount() {
@@ -431,18 +653,87 @@
   function rect(color, x, y, w, h) { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); }
 
   /* A sprite with its feet at (x, y). */
-  function sprite(kind, x, y, n, flip) {
+  function sprite(kind, x, y, n) {
     var a = ATLAS[kind], w = a[2], h = a[3];
-    if (flip) { ctx.save(); ctx.translate(x * 2, 0); ctx.scale(-1, 1); }
     ctx.drawImage(atlas, a[0] + (n || 0) * w, a[1], w, h, x - w / 2, y - h, w, h);
-    if (flip) ctx.restore();
   }
 
-  function body(kind, who, x, y, stand, walk) {
-    sprite(kind, x, y, who.moving ? stand + Math.floor(who.step) % walk : Math.floor(who.step) % stand, who.dir < 0);
+  function blob(x, y, w) { rect('rgba(6,5,12,0.4)', x - w, y - 1, w * 2, 2); rect('rgba(6,5,12,0.4)', x - w + 2, y - 2, w * 2 - 4, 4); }
+
+  /* A ribbon through a list of points: ink first, then colour with a dark edge. */
+  function ribbon(points, color, dark) {
+    var cells = [];
+    for (var i = 1; i < points.length; i++) for (var k = 0; k < 1; k += 0.34) {
+      cells.push([Math.round(points[i - 1][0] + (points[i][0] - points[i - 1][0]) * k), Math.round(points[i - 1][1] + (points[i][1] - points[i - 1][1]) * k), i > points.length - 3 ? 1 : 2]);
+    }
+    cells.forEach(function (c) { rect('#000', c[0] - 1, c[1] - 1, 4 - (c[2] < 2), c[2] + 2); });
+    cells.forEach(function (c) { rect(dark, c[0], c[1], c[2], c[2]); });
+    cells.forEach(function (c) { rect(color, c[0], c[1], c[2], 1); });
   }
 
-  function blob(x, y, w) { rect('rgba(6,5,12,0.45)', x - w, y - 2, w * 2, 3); rect('rgba(6,5,12,0.45)', x - w + 2, y - 3, w * 2 - 4, 5); }
+  /* Anyone with legs. Drawn facing right in a frame that flips; the body bobs on
+     feet that really step, so there are no frames to run out of. */
+  function figure(who, x, y) {
+    var k = KIND[who.kind], run = who.moving, p = who.step * Math.PI * 2 * (who.kind === 'player' ? 2.9 : 1.1 + k.pace * 0.32);
+    var up = run ? -Math.round(Math.abs(Math.sin(p)) * 2) : who.step % 0.9 > 0.45 ? -1 : 0, foot = k.foot || '#000';
+    if (who.kind !== 'player') blob(x, y, k.feet + 3);
+    ctx.save(); ctx.translate(x, y); ctx.scale(who.dir, 1);
+    [p + Math.PI, p].forEach(function (q, i) {
+      var fx = run ? Math.round(Math.cos(q) * 4) : (i ? k.feet : -k.feet), lift = run ? Math.round(Math.max(0, Math.sin(q)) * 2) : 0;
+      rect(foot, fx - 1, -4 - lift, 3, 4);
+      if (k.foot) rect('#000', fx - 1, -lift, 3, 1);
+    });
+    var a = ATLAS[who.kind], lean = run ? 1 : 0, top = -2 - a[3] + up, neck = a[3] - 6;
+    /* The head leads a step ahead of the body when they hurry. */
+    ctx.drawImage(atlas, a[0], a[1] + neck, a[2], 6, -a[2] / 2, top + neck, a[2], 6);
+    ctx.drawImage(atlas, a[0], a[1], a[2], neck, -a[2] / 2 + lean, top, a[2], neck);
+    ctx.restore();
+  }
+
+  function drawCat(who, x, y) {
+    var run = who.moving, t = who.step, hop = run ? -Math.round(Math.abs(Math.sin(t * 13)) * 2) : 0, tail = [];
+    if (who !== (page && page.cat)) blob(x, y, 7);
+    ctx.save(); ctx.translate(x, y); ctx.scale(who.dir, 1);
+    for (var i = 0; i < 8; i++) {
+      var bend = run ? 2.9 + Math.sin(t * 13 - i * 0.6) * 0.35 : 2.5 + Math.sin(t * 2.6 - i * 0.35) * 0.9 + i * 0.12, prev = tail[i - 1];
+      tail.push(i ? [prev[0] + Math.cos(bend) * 1.5, prev[1] - Math.abs(Math.sin(bend)) * 1.5] : [run ? -8 : -4, (run ? -7 : -3) + hop]);
+    }
+    ribbon(tail, '#6b4638', '#3f2a2a');
+    if (run) [[-6, 0], [-3, 1], [4, 1], [7, 0]].forEach(function (f) {
+      var q = t * 13 + f[1] * Math.PI;
+      rect('#000', f[0] - 1 + Math.round(Math.cos(q) * 2), -4, 4, 4 - Math.round(Math.max(0, Math.sin(q))));
+      rect('#6b4638', f[0] + Math.round(Math.cos(q) * 2), -4, 2, 3 - Math.round(Math.max(0, Math.sin(q))));
+    });
+    sprite(run ? 'catRun' : 'catSit', 0, run ? -2 + hop : 1);
+    if (!run && t % 3.4 > 3.25) rect('#6b4638', -2, -9, 7, 2);          // a slow blink
+    ctx.restore();
+  }
+
+  function drawSlime(who, x, y) {
+    var t = who.step % 0.7, air = who.moving && t > 0.25, lift = air ? Math.round(Math.sin((t - 0.25) / 0.45 * Math.PI) * 6) : 0;
+    blob(x, y, air ? 5 : 7);
+    ctx.save(); ctx.translate(x, y); ctx.scale(who.dir, 1);
+    sprite('slime', 0, 1 - lift, who.moving ? (air ? 2 : 1) : who.step % 1.4 > 0.7 ? 1 : 0);
+    ctx.restore();
+  }
+
+  function drawGhost(who, x, y) {
+    var up = 5 + Math.round(Math.sin(clock * 2.2) * 2);
+    blob(x, y, 5);
+    ctx.save(); ctx.translate(x, y); ctx.scale(who.dir, 1); ctx.globalAlpha = 0.82;
+    sprite('ghost', 0, -up, Math.floor(clock * 4) % 2);
+    ctx.restore();
+  }
+
+  function drawAny(who, x, y) { (who.kind === 'slime' ? drawSlime : who.kind === 'ghost' ? drawGhost : who.kind === 'cat' ? drawCat : figure)(who, x, y); }
+
+  /* What they think of it. */
+  function bubble(kind, x, y) {
+    var e = EMOTE[kind];
+    rect('#000', x - 5, y - 11, 11, 10); rect('#000', x - 6, y - 10, 13, 8); rect('#000', x - 1, y - 1, 3, 1);
+    rect('#fff', x - 5, y - 10, 11, 8); rect('#fff', x, y - 2, 1, 1);
+    e[1].split('').forEach(function (c, i) { if (c === '#') rect(e[0], x - 2 + i % 5, y - 9 + Math.floor(i / 5), 1, 1); });
+  }
 
   /* A quiet shadow on the floor just in front of something. */
   function cast(x, y, w) { rect('rgba(6,5,12,0.3)', x, y, w, 3); }
@@ -454,19 +745,6 @@
       rect(INK, x - 5 + i, y + i, 11 - i * 2, 2);
       rect('#ffffff', x - 4 + i, y + i, 9 - i * 2, 1);
     }
-  }
-
-  /* The end of the scarf: streams out behind at a run, hangs when you stop. */
-  function scarf(x, y, dir) {
-    var t = calm ? 0 : clock, out = calm ? 0 : player.trail, n = 13, back = -dir, bits = [];
-    for (var i = 0; i < n; i++) {
-      var wave = Math.sin(t * 15 - i * 0.5) * 1.5 * out * (i / n);
-      var idle = Math.sin(t * 2.4 - i * 0.4) * 0.8 * (1 - out) * (i / n);
-      bits.push([Math.round(x + back * (6 + i * (0.3 + 0.7 * out)) + idle),
-                 Math.round(y - 7 + i * 0.5 * (1 - out) + wave), i > n - 3 ? 1 : 2]);
-    }
-    bits.forEach(function (b) { rect(INK, b[0] - 1, b[1] - 1, 3, b[2] + 2); });
-    bits.forEach(function (b, i) { rect('#d8433f', b[0], b[1], 1, b[2]); rect('#a32c38', b[0], b[1] + b[2] - 1, 1, 1); });
   }
 
   function drawStand(t, bob) {
@@ -559,22 +837,26 @@
     });
     layer.push([map.ken.y, function () {
       var kx = Math.round(map.ken.x * T), ky = Math.round(map.ken.y * T);
-      blob(kx, ky, 7);
-      sprite('ken', kx, ky, Math.floor(beat * 2) % 2, player.x < map.ken.x);
+      figure({ kind: 'ken', dir: player.x < map.ken.x ? -1 : 1, moving: false, step: beat }, kx, ky);
       if (near === things[0]) arrow(kx, ky - 32 - bob);
       else if (!seen.ken) { rect(INK, kx - 2, ky - 36 - bob, 5, 10); rect('#ffd75e', kx - 1, ky - 35 - bob, 3, 5); rect('#ffd75e', kx - 1, ky - 29 - bob, 3, 2); }
     }]);
     /* The cat never stands in front of you. */
     var close = Math.hypot(cat.x - player.x, cat.y - player.y) < 1.2;
-    layer.push([close ? Math.min(cat.y, player.y - 0.01) : cat.y, function () {
-      var x = snap(cat.x * T), y = snap(cat.y * T);
-      blob(x, y, 6); body('cat', cat, x, y, 2, 2);
-    }]);
+    layer.push([close ? Math.min(cat.y, player.y - 0.01) : cat.y, function () { drawCat(cat, snap(cat.x * T), snap(cat.y * T)); }]);
+    crowd.forEach(function (w) {
+      layer.push([w.y, function () {
+        var x = snap(w.x * T), y = snap(w.y * T);
+        drawAny(w, x, y);
+        if (near && near.who === w) arrow(Math.round(x), Math.round(y) - 32 - bob);
+        else if (w.emoteFor > 0) bubble(w.emote, Math.round(x), Math.round(y) - (w.kind === 'slime' || w.kind === 'goose' ? 18 : 27));
+      }]);
+    });
     layer.push([player.y, function () {
       var x = snap(player.x * T), y = snap(player.y * T);
-      ctx.drawImage(ring, x - 12, y - 4);
-      scarf(Math.round(x), Math.round(y), player.dir);
-      body('player', player, x, y, 2, 4);
+      if (!demo) ctx.drawImage(ring, x - 12, y - 4);
+      ribbon(rope.map(function (p) { return [p.x, p.y]; }), '#e8413c', '#9a2140');
+      figure(player, x, y);
     }]);
     layer.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (l) { l[1](); });
 
@@ -591,6 +873,23 @@
       rect('rgba(5,4,9,' + (0.66 * (1 - lit[i])).toFixed(3) + ')', span[0], 0, span[1], mh);
     });
 
+    ctx.globalCompositeOperation = 'lighter';    // fireflies show best where it's darkest
+    flies.forEach(function (f) {
+      var shine = calm ? 0.6 : Math.max(0, Math.sin(f.t * 1.7) * 0.6 + 0.4), x = f.x * T, y = f.y * T - 10;
+      if (shine < 0.05) return;
+      ctx.globalAlpha = shine;
+      ctx.drawImage(glint, x - 6, y - 6, 12, 12);
+      rect('#e9ff8a', x - 0.5, y - 0.5, 1, 1);
+    });
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    if (demo) return;
+
+    if (speech) {
+      var sx = (speech.who.x * T - cx) * scale / dpr, sy = (speech.who.y * T - 30 - cy) * scale / dpr, w = sayBox.offsetWidth / 2 + 8;
+      sayBox.style.transform = 'translate(' + Math.round(Math.max(w, Math.min(root.clientWidth - w, sx))) + 'px,' + Math.round(Math.max(60, sy)) + 'px) translate(-50%,-100%)';
+    }
+    prompt.classList.toggle('is-off', !!speech);
     if (near) {                                  // the name hangs over whatever it belongs to
       var half = prompt.offsetWidth / 2 + 8, mx = near.slot ? near.slot.x + 1.5 : near.x;
       var px = (mx * T - cx) * scale / dpr, py = ((near.top * T - 11) - cy) * scale / dpr;
@@ -599,15 +898,134 @@
     }
   }
 
+  /* Small fixed steps, so a slow frame never means a slow walk. */
+  function advance(dt) {
+    for (var left = Math.min(dt, 0.12); left > 0.0005; left -= 1 / 60) {
+      var step = Math.min(left, 1 / 60);
+      clock += step;
+      update(step);
+    }
+  }
+
   function tick(now) {
     if (!running) return;
     frame = requestAnimationFrame(tick);
-    var dt = Math.min((now - last) / 1000, 0.05);
+    var dt = (now - last) / 1000;
     last = now;
     if (!ground || busy()) return;           // a dialog covers the room; rest
-    clock += dt;
-    update(dt);
+    advance(dt);
     draw();
+  }
+
+  /* ---- On the page ------------------------------------------------------
+     The hero is the lobby running by itself, visitors stroll along the ledge
+     above Contact, and the cat hops from cover to cover after you. */
+
+  function pageTick(now) {
+    if (running) { page.frame = 0; return; }
+    page.frame = requestAnimationFrame(pageTick);
+    var dt = Math.min((now - page.last) / 1000, 0.12);
+    page.last = now;
+    if (!ground) return;
+    if (page.seen.hero) playHero(dt); else clock += dt;
+    if (page.seen.ledge) playLedge(dt);
+    playCat(dt);
+  }
+
+  function sizeTo(el, artWidth) {
+    dpr = Math.min(window.devicePixelRatio || 1, 3);
+    var w = Math.round(el.clientWidth * dpr), h = Math.round(el.clientHeight * dpr);
+    scale = Math.max(1, artWidth ? Math.ceil(w / artWidth) : Math.round(2 * dpr));
+    /* A fixed view is drawn at the next whole size up and shrunk to fit. */
+    if (artWidth) { h = Math.round(h / w * artWidth * scale); w = artWidth * scale; }
+    if (el.width !== w || el.height !== h) { el.width = w; el.height = h; }
+    canvas = el; ctx = el.getContext('2d');
+  }
+
+  function playHero(dt) {
+    demo = true;
+    sizeTo(page.hero, 300);
+    var l = map.rooms[0];
+    room = 0; lit = [1, 0, 0]; view = { x: l.x + l.w / 2, y: 9 };
+    advance(dt);
+    draw();
+    demo = false;
+    page.hero.classList.add('is-live');
+  }
+
+  function playLedge(dt) {
+    sizeTo(page.ledge);
+    var w = canvas.width / scale, h = canvas.height / scale, mouse = page.mouse && page.mouse.over ? page.mouse.x / 2 : -99;
+    if (!page.walkers) page.walkers = ['frog', 'goose', 'witch', 'robot', 'slime'].map(function (k, i) {
+      var b = being(k, w * (i + 0.4) / 5, 0); b.dir = i % 2 ? -1 : 1; b.wait = i % 3 ? 0 : 1; return b;
+    });
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, w + 1, h + 1);
+    page.walkers.forEach(function (b) {
+      b.emoteFor -= dt;
+      if (Math.abs(b.x - mouse) < 14 && b.wait <= 0) { b.wait = 1.6; b.dir = mouse < b.x ? -1 : 1; feel(b, 'wow'); }
+      if (b.wait > 0) { b.wait -= dt; stepOn(b, false, dt); }
+      else {
+        b.x += b.dir * KIND[b.kind].pace * 9 * dt * (b.kind === 'slime' ? (b.step % 0.7 > 0.25 ? 1.8 : 0) : 1);
+        stepOn(b, true, dt);
+        if (Math.random() < dt * 0.12) { b.wait = 1 + Math.random() * 3; if (Math.random() < 0.5) feel(b, pick(['love', 'hm', 'tune'])); }
+        else if (Math.random() < dt * 0.05) b.dir *= -1;
+        /* Off one end, and somebody else comes back. */
+        if (b.x < -16 || b.x > w + 16) { b.kind = pick(['witch', 'prof', 'frog', 'robot', 'goose', 'slime']); b.dir = b.x < 0 ? 1 : -1; b.x = b.x < 0 ? -15 : w + 15; }
+      }
+      var x = Math.round(b.x * scale) / scale;
+      drawAny(b, x, h - 1);
+      if (b.emoteFor > 0) bubble(b.emote, Math.round(x), h - (b.kind === 'slime' || b.kind === 'goose' ? 19 : 28));
+    });
+  }
+
+  /* Sits on whichever cover you're looking at: under the pointer, or nearest the middle. */
+  function playCat(dt) {
+    var c = page.cat;
+    if ((page.think -= dt) < 0) {
+      page.think = 0.35;
+      var mid = innerHeight * 0.5, best = null, far = innerHeight * 0.6;
+      page.cards.forEach(function (card) {
+        var r = card.getBoundingClientRect(), d = Math.abs(r.top - mid * 0.7) + (card === page.hover ? -9999 : 0);
+        if (r.top > 90 && r.top < innerHeight - 40 && d < far) { far = d; best = card; }
+      });
+      if (best && best !== page.card) leap(best);
+    }
+    if (!page.card) return;
+    var r = page.card.getBoundingClientRect(), top = r.top + scrollY, x, y;
+    if (r.bottom < -200 || r.top > innerHeight + 200) return;
+    if (page.jump) {
+      var j = page.jump, k = Math.min(1, (j.t += dt) / j.time), tx = r.left + r.width * 0.8;
+      x = j.x + (tx - j.x) * k; y = j.y + (top - j.y) * k - Math.sin(k * Math.PI) * j.high;
+      c.dir = tx < j.x ? -1 : 1; stepOn(c, true, dt); c.step = 0.18;
+      if (k === 1) { page.jump = null; page.at = 0.8; page.goal = 0.8; c.wait = 1.5; }
+    } else {
+      var gap = (page.goal - page.at) * r.width;
+      if (Math.abs(gap) > 2) {
+        page.at += Math.sign(gap) * Math.min(Math.abs(gap), 70 * dt) / r.width;
+        c.dir = gap < 0 ? -1 : 1; stepOn(c, true, dt);
+      } else {
+        stepOn(c, false, dt);
+        if ((c.wait -= dt) < 0) { page.goal = 0.12 + Math.random() * 0.76; c.wait = 2.5 + Math.random() * 5; }
+      }
+      x = r.left + page.at * r.width; y = top;
+    }
+    page.spot = { x: x, y: y };
+    page.perch.style.transform = 'translate(' + Math.round(x - 40) + 'px,' + Math.round(y - 66) + 'px)';
+    sizeTo(page.perch);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, 60, 60);
+    drawCat(c, canvas.width / scale / 2, 32);
+  }
+
+  function leap(card) {
+    var r = card.getBoundingClientRect(), from = page.spot, to = { x: r.left + r.width * 0.8, y: r.top + scrollY };
+    var far = from ? Math.hypot(to.x - from.x, to.y - from.y) : Infinity;
+    page.card = card; page.at = page.goal = 0.8;
+    page.jump = far > 1600 ? { x: to.x + 30, y: to.y - 60, t: 0, time: 0.35, high: 10 }      // too far to see: just drop in
+      : { x: from.x, y: from.y, t: 0, time: 0.3 + far / 1800, high: 50 + far * 0.1 };
   }
 
   window.Museum = {
@@ -616,11 +1034,14 @@
       if (!root) build();
       calm = reducedMotion;
       running = true;
-      room = -1; view = null; dust = [];
+      canvas = screen; ctx = screen.getContext('2d');
+      player.x = map.spawn.x; player.y = map.spawn.y; player.path = []; player.wait = 0;
+      cat.x = player.x - 1.4; cat.y = player.y + 0.2; cat.path = [];
+      room = -1; view = null; dust = []; rope = [];
       root.hidden = false;
       document.documentElement.classList.add('game-on');
       fit(); updateCount();
-      canvas.focus();
+      screen.focus();
       last = performance.now();
       frame = requestAnimationFrame(tick);
     },
@@ -629,11 +1050,42 @@
       running = false;
       cancelAnimationFrame(frame);
       held = {}; dropStick();
+      speech = null; sayBox.hidden = true;
       document.querySelectorAll('dialog[open]').forEach(function (d) { d.close(); });
       root.hidden = true;
       document.documentElement.classList.remove('game-on');
       var play = document.querySelector('.site-nav .nav-cta');
       if (play) play.focus({ preventScroll: true });
+    },
+    /* Never called for people who asked for less motion. */
+    live: function () {
+      if (running) return;
+      if (!root) build();
+      if (!page) {
+        var hero = document.querySelector('.hero-live'), ledge = document.querySelector('.ledge'), perch = document.createElement('canvas');
+        perch.className = 'page-cat'; perch.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(perch);
+        page = { hero: hero, ledge: ledge, perch: perch, seen: {}, think: 0, cat: being('cat', 0, 0),
+                 cards: Array.prototype.slice.call(document.querySelectorAll('.project')) };
+        var watch = new IntersectionObserver(function (list) {
+          list.forEach(function (e) { page.seen[e.target === hero ? 'hero' : 'ledge'] = e.isIntersecting; });
+        });
+        watch.observe(hero); watch.observe(ledge);
+        hero.closest('.hero').addEventListener('pointermove', function (e) {
+          var r = hero.getBoundingClientRect(), k = r.width / 300, l = map.rooms[0];
+          pointer = { x: l.x + l.w / 2 + (e.clientX - r.left - r.width / 2) / k / T, y: 8.1 + (e.clientY - r.top - r.height / 2) / k / T };
+        });
+        hero.closest('.hero').addEventListener('pointerleave', function () { pointer = null; });
+        ledge.addEventListener('pointermove', function (e) { page.mouse = { x: e.offsetX, over: true }; });
+        ledge.addEventListener('pointerleave', function () { page.mouse = null; });
+        page.cards.forEach(function (c) {
+          c.addEventListener('pointerenter', function () { page.hover = c; page.think = 0; });
+          c.addEventListener('pointerleave', function () { if (page.hover === c) page.hover = null; });
+        });
+      }
+      if (page.frame) return;
+      page.last = performance.now();
+      page.frame = requestAnimationFrame(pageTick);
     }
   };
 })();

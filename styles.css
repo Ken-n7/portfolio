@@ -322,6 +322,21 @@ svg[stroke] { stroke-width: 1.5; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: 2rem; }
 .hero-scene { position: absolute; right: -7rem; top: 50%; width: min(56rem, 66%); translate: 0 -50%; }
 .hero-scene img { width: 100%; }
+/* The same room, running. It takes over from the picture once it has loaded. */
+.hero-live {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity var(--dur-slow);
+  -webkit-mask: linear-gradient(90deg, transparent 1%, #000 11%, #000 89%, transparent 99%), linear-gradient(transparent, #000 4%, #000 96%, transparent);
+  mask: linear-gradient(90deg, transparent 1%, #000 11%, #000 89%, transparent 99%), linear-gradient(transparent, #000 4%, #000 96%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.hero-live.is-live { opacity: 1; }
+.hero-scene:has(.is-live) img { opacity: 0; }
 
 .hero-socials { display: flex; gap: 0.25rem; }
 .hero-source-link { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--color-muted-foreground); }
@@ -331,7 +346,7 @@ svg[stroke] { stroke-width: 1.5; }
 @media (max-width: 52rem) {
   .hero-layout { flex-direction: column; align-items: stretch; gap: var(--space-md); min-height: 0; padding-block: 3rem var(--space-md); }
   .hero-copy { width: auto; }
-  .hero-scene { position: static; width: calc(100% + 7rem); margin-inline: -3.5rem; translate: none; }
+  .hero-scene { position: relative; right: auto; top: auto; width: calc(100% + 7rem); margin-inline: -3.5rem; translate: none; }
 }
 
 /* --------------------------------------------------------------------------
@@ -1044,12 +1059,31 @@ svg[stroke] { stroke-width: 1.5; }
 
 @media print {
   body { background: #fff; color: #000; }
-  .site-header, .contact-actions, .cue { display: none; }
+  .site-header, .contact-actions, .cue, .ledge, .page-cat, .fireflies { display: none; }
   .project { border: 1px solid #ccc; }
   .reveal { opacity: 1; transform: none; }
   /* A marquee can't scroll on paper — unroll it and drop the duplicate sets. */
   .logo svg { color: #000; }
 }
+
+/* ===== Part: signs of life ================================================
+   Drawn by game.js once the page has settled; none of it for reduced motion. */
+.ledge { display: block; width: 100%; height: 76px; margin-bottom: -1px; image-rendering: pixelated; }
+.page-cat { position: absolute; top: 0; left: 0; z-index: 2; width: 80px; height: 70px; pointer-events: none; image-rendering: pixelated; }
+.game-on .page-cat { visibility: hidden; }
+.fireflies { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.fireflies i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  height: 3px;
+  background: light-dark(#B98A1C, #E6FF9A);
+  box-shadow: 0 0 10px 3px light-dark(rgb(200 150 30 / 0.25), rgb(200 255 110 / 0.35));
+  opacity: 0;
+}
+.project-clip { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity var(--dur-mid); }
+.project-clip.is-on { opacity: 1; }
 
 /* ===== Part: section headings ============================================ */
 .cue { padding-block: var(--space-2xl) 2rem; }

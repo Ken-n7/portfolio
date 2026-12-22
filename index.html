@@ -53,8 +53,8 @@
 
   <link rel="preload" href="fonts/commissioner.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/pixelify.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=quiet-3" />
-  <link rel="stylesheet" href="game/game.css?v=12" />
+  <link rel="stylesheet" href="styles.css?v=alive-3" />
+  <link rel="stylesheet" href="game/game.css?v=13" />
 
   <script>
     // Runs before first paint so a saved light theme never flashes dark.
@@ -132,6 +132,7 @@
           </div>
           <a class="hero-scene" href="#game" tabindex="-1" aria-hidden="true">
             <img src="previews/museum-scene.webp" width="1804" height="1300" alt="" fetchpriority="high" />
+            <canvas class="hero-live"></canvas>
           </a>
         </div>
       </div>
@@ -148,7 +149,7 @@
       <div class="wrap">
         <div class="work-grid">
           <article class="project reveal" id="p-lakbayin" style="--theme-color: 152 45% 30%"
-                   data-demo="previews/lakbayin-trailer.mp4?v=optimized-r2" data-demo-poster="previews/lakbayin-cover.webp">
+                   data-demo="previews/lakbayin-trailer.mp4?v=optimized-r2" data-clip-from="20" data-demo-poster="previews/lakbayin-cover.webp">
             <button type="button" class="project-open" aria-haspopup="dialog" aria-label="View Lakbayin project">
               <span class="project-shot">
                 <img src="previews/lakbayin-cover.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Lakbayin trailer title screen with gold Baybayin lettering over a pixel art island and the tagline Hanapin. Isulat. Ipanalo." />
@@ -166,7 +167,7 @@
             </div>
           </article>
           <article class="project reveal" id="p-escape-room" style="--theme-color: 265 45% 32%"
-                   data-demo="previews/probxcape-trailer.mp4?v=2-optimized-r2" data-demo-poster="previews/probxcape.jpg?v=3">
+                   data-demo="previews/probxcape-trailer.mp4?v=2-optimized-r2" data-clip-from="9" data-demo-poster="previews/probxcape.jpg?v=3">
             <button type="button" class="project-open" aria-haspopup="dialog">
               <span class="project-shot">
                 <img src="previews/probxcape.jpg?v=3" width="1280" height="720" loading="lazy" decoding="async" alt="ProbXcape gameplay — a pale ghost girl in a white dress standing in a blood-spattered school corridor, with WE NEVER LEFT written on the wall" />
@@ -195,7 +196,7 @@
             </div>
           </article>
           <article class="project reveal" id="p-integrid" style="--theme-color: 34 75% 35%"
-                   data-demo="previews/integrid-trailer.mp4?v=1" data-demo-poster="previews/integrid-trailer-poster.jpg">
+                   data-demo="previews/integrid-trailer.mp4?v=1" data-clip-from="12" data-demo-poster="previews/integrid-trailer-poster.jpg">
             <button type="button" class="project-open" aria-haspopup="dialog" aria-label="View INTEGRID project">
               <span class="project-shot is-cover">
                 <img src="previews/integrid-share-v1.png" width="1200" height="630" loading="lazy" decoding="async" alt="INTEGRID In Action — A Math Crossword Adventure, with an integer crossword, a gold medal, and Relax, Expert, and Battle modes" />
@@ -213,7 +214,7 @@
             </div>
           </article>
           <article class="project reveal" id="p-consignment-ledger" style="--theme-color: 162 50% 30%"
-                   data-demo="previews/efp-presentation.mp4?v=6" data-demo-poster="previews/efp-presentation-poster.jpg?v=4">
+                   data-demo="previews/efp-presentation.mp4?v=6" data-clip-from="14" data-demo-poster="previews/efp-presentation-poster.jpg?v=4">
             <button type="button" class="project-open" aria-haspopup="dialog">
               <span class="project-shot">
                 <img src="previews/consignment-ledger.jpg" width="1500" height="938" loading="lazy" decoding="async" alt="Consignment Ledger dashboard — sidebar navigation, inventory stat cards, a deliveries-by-branch chart, and a recent stock movements table" />
@@ -319,7 +320,7 @@
       <div class="wrap">
         <div class="work-grid">
           <article class="project reveal" id="p-swarm-gallery" style="--theme-color: 220 55% 34%"
-                   data-demo="previews/swarm-demo.mp4" data-demo-poster="previews/swarm-demo-poster.jpg">
+                   data-demo="previews/swarm-demo.mp4" data-clip-from="34" data-demo-poster="previews/swarm-demo-poster.jpg">
             <button type="button" class="project-open" aria-haspopup="dialog">
               <span class="project-shot">
                 <img src="previews/swarm-gallery.jpg?v=2" width="1500" height="1000" loading="lazy" decoding="async" alt="Swarm Gallery's purple and cyan cover, with a shared event photo and the tagline Your event. Everyone's gallery." />
@@ -344,7 +345,7 @@
             </div>
           </article>
           <article class="project reveal" id="p-relivetv" style="--theme-color: 0 0% 22%"
-                   data-demo="previews/relivetv-demo.mp4?v=4" data-demo-poster="previews/relivetv-demo-poster.jpg">
+                   data-demo="previews/relivetv-demo.mp4?v=4" data-clip-from="19" data-demo-poster="previews/relivetv-demo-poster.jpg">
             <button type="button" class="project-open" aria-haspopup="dialog">
               <span class="project-shot">
                 <img src="previews/relivetv.jpg" width="1500" height="1000" loading="lazy" decoding="async" alt="reLiveTV playing Red Bull TV, a snowboarder mid-run, with the channel's schedule beside the player" />
@@ -367,7 +368,7 @@
             </div>
           </article>
           <article class="project reveal" id="p-sip-and-savor" style="--theme-color: 18 60% 34%"
-                   data-demo="previews/sip-and-savor-demo.mp4" data-demo-poster="previews/sip-and-savor-demo-poster.jpg">
+                   data-demo="previews/sip-and-savor-demo.mp4" data-clip-from="15" data-demo-poster="previews/sip-and-savor-demo-poster.jpg">
             <button type="button" class="project-open" aria-haspopup="dialog">
               <span class="project-shot">
                 <img src="previews/sip-and-savor.jpg?v=2" width="1500" height="1000" loading="lazy" decoding="async" alt="Sip &amp; Savor on desktop and mobile — real meal and cocktail recipe screens on the app's navy background" />
@@ -396,7 +397,7 @@
             </div>
           </article>
           <article class="project reveal" id="p-tagtune" style="--theme-color: 145 50% 26%"
-                   data-demo="previews/tagtune-demo.mp4?v=3" data-demo-poster="previews/tagtune-demo-poster.jpg">
+                   data-demo="previews/tagtune-demo.mp4?v=3" data-clip-from="30" data-demo-poster="previews/tagtune-demo-poster.jpg">
             <button type="button" class="project-open" aria-haspopup="dialog">
               <span class="project-shot">
                 <img src="previews/tagtune.jpg" width="1500" height="1000" loading="lazy" decoding="async" alt="TagTune in its dark terminal theme — a finished download logged on the left, the song library with titles, artists and albums on the right" />
@@ -535,6 +536,8 @@
       </div>
     </section>
 
+    <canvas class="ledge" aria-hidden="true"></canvas>
+
     <section id="contact" class="section" aria-label="Contact">
       <div class="wrap">
         <div class="contact-card reveal">
@@ -600,6 +603,6 @@
     </div>
   </dialog>
 
-  <script src="script.js?v=quiet-4" defer></script>
+  <script src="script.js?v=alive-5" defer></script>
 </body>
 </html>

@@ -394,28 +394,80 @@
 
   /* ---- 5. Site mode / game mode ---------------------------------------
      #game in the address bar is the switch, so the header link, the back
-     button and a shared link all work the same way. The museum's code is
-     only fetched the first time someone asks for it. */
+     button and a shared link all work the same way. The same code keeps the
+     page itself company (the hero, the ledge, the cat), so it is fetched once
+     the page has settled, or at once for #game. */
 
   var gameScript = null;
+  var lively = !reduced && !(navigator.connection && navigator.connection.saveData);
 
   function syncMode() {
     var wanted = location.hash === '#game';
-    if (!wanted) {
-      if (window.Museum) window.Museum.stop();
+    if (!window.Museum) {
+      if (wanted || document.readyState === 'complete' && lively) loadMuseum();
       return;
     }
-    if (window.Museum) { window.Museum.start(reduced); return; }
+    if (wanted) { window.Museum.start(reduced); return; }
+    window.Museum.stop();
+    if (lively) window.Museum.live();
+  }
+
+  function loadMuseum() {
     if (gameScript) return;                    // already on its way
     gameScript = document.createElement('script');
-    gameScript.src = 'game/game.js?v=12';
+    gameScript.src = 'game/game.js?v=17';
     gameScript.onload = syncMode;
     gameScript.onerror = function () {         // offline: stay on the site, allow a retry
       gameScript.remove();
       gameScript = null;
-      history.replaceState(null, '', location.pathname + location.search);
+      if (location.hash === '#game') history.replaceState(null, '', location.pathname + location.search);
     };
     document.head.appendChild(gameScript);
+  }
+
+  window.addEventListener('load', function () { setTimeout(syncMode, 200); });
+
+  /* ---- 6. Signs of life ------------------------------------------------ */
+
+  if (lively) {
+    /* Fireflies behind the page, each on its own slow loop. */
+    var swarm = document.createElement('div');
+    swarm.className = 'fireflies';
+    swarm.setAttribute('aria-hidden', 'true');
+    for (var n = 0; n < 16; n++) {
+      var fly = document.createElement('i'), spots = [], x = Math.random() * 100, y = Math.random() * 100;
+      for (var q = 0; q < 6; q++) {
+        spots.push({ transform: 'translate(' + x.toFixed(1) + 'vw,' + y.toFixed(1) + 'vh)' });
+        x = Math.max(1, Math.min(98, x + (Math.random() - 0.5) * 26));
+        y = Math.max(2, Math.min(97, y + (Math.random() - 0.5) * 30));
+      }
+      swarm.appendChild(fly);
+      fly.animate(spots, { duration: 22000 + Math.random() * 20000, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
+      fly.animate([{ opacity: 0 }, { opacity: 0.9, offset: 0.4 }, { opacity: 0.1, offset: 0.7 }, { opacity: 0 }],
+        { duration: 3000 + Math.random() * 4000, delay: Math.random() * 4000, iterations: Infinity });
+    }
+    document.body.prepend(swarm);
+
+    /* Point at a cover and its demo plays, from the good part. */
+    if (matchMedia('(hover: hover)').matches) document.querySelectorAll('.project[data-demo]').forEach(function (card) {
+      var clip = null, timer = 0;
+      card.addEventListener('pointerenter', function () {
+        timer = setTimeout(function () {
+          clip = document.createElement('video');
+          clip.muted = clip.loop = clip.playsInline = true;
+          clip.className = 'project-clip';
+          clip.setAttribute('aria-hidden', 'true');
+          clip.src = card.getAttribute('data-demo');
+          clip.addEventListener('loadedmetadata', function () { this.currentTime = +card.getAttribute('data-clip-from') || 0; this.play().catch(function () {}); });
+          clip.addEventListener('playing', function () { this.classList.add('is-on'); });
+          card.querySelector('.project-shot').appendChild(clip);
+        }, 180);
+      });
+      card.addEventListener('pointerleave', function () {
+        clearTimeout(timer);
+        if (clip) { clip.removeAttribute('src'); clip.load(); clip.remove(); clip = null; }
+      });
+    });
   }
 
   window.addEventListener('hashchange', syncMode);

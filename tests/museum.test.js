@@ -1,6 +1,7 @@
-// node tests/museum.test.js: every exhibit can be walked to, however many there are.
+// node tests/museum.test.js: every exhibit can be walked to, however many there are,
+// by you and by the visitors.
 const assert = require('assert');
-const { buildMap, isFree, REACH } = require('../game/game.js');
+const { buildMap, isFree, REACH, buildNodes, nearestNode, findPath } = require('../game/game.js');
 
 for (const [main, side] of [[6, 7], [1, 1], [0, 3], [5, 12], [20, 2]]) {
   const map = buildMap(main, side);
@@ -25,5 +26,14 @@ for (const [main, side] of [[6, 7], [1, 1], [0, 3], [5, 12], [20, 2]]) {
     assert(spots.some(([x, y]) => Math.hypot(x - g.useX, y - g.useY) < REACH / 2), `can't reach ${JSON.stringify(g)}`);
   }
   for (const [x, y] of spots) assert(x > 0 && x < map.w && y > 2 && y < map.h - 1, 'walked out of the museum');
+
+  const nodes = buildNodes(map);
+  const from = nearestNode(nodes, map.spawn.x, map.spawn.y);
+  for (const g of goals) for (const side of [-1, 1]) {
+    const to = nearestNode(nodes, g.useX + side, g.useY);
+    const path = findPath(map, nodes, from, to);
+    assert(to === from || path[path.length - 1] === to, 'a visitor has no way there');
+    path.reduce((a, b) => { assert(Math.hypot(a.x - b.x, a.y - b.y) < 1.5, 'a visitor skipped a tile'); return b; }, from);
+  }
 }
 console.log('museum map ok');
