@@ -146,7 +146,7 @@
     skull: [164, 48, 16, 10], stand: [128, 128, 48, 40],
     player: [0, 80, 26, 26], ken: [26, 80, 26, 26], painter: [52, 80, 26, 26], prof: [78, 80, 26, 26], frog: [104, 80, 26, 26],
     robot: [130, 80, 26, 26], catSit: [0, 106, 18, 18], catRun: [18, 106, 22, 16], goose: [40, 106, 18, 18],
-    slime: [58, 106, 21, 16], ghost: [121, 106, 16, 18]
+    slime: [58, 106, 24, 18], ghost: [130, 106, 18, 18]
   };
   /* How each body meets the floor: how far apart the feet are, their colour, and
      how fast it likes to walk. */
@@ -260,7 +260,7 @@
     glow = makeGlow('255,170,70', 0.26); glint = makeGlow('200,255,110', 0.42); ring = makeRing();
     atlas = new Image();
     atlas.onload = function () { ground = paintGround(); };
-    atlas.src = 'game/atlas.png?v=8';
+    atlas.src = 'game/atlas.png?v=10';
     listen();
   }
 
@@ -577,6 +577,8 @@
   function prowl(dt) {
     var dx = player.x - cat.x, dy = player.y - cat.y, d = Math.hypot(dx, dy);
     cat.emoteFor -= dt;
+    /* It gets out from under your feet. */
+    if (d < 1.1 && d > 0.01 && isFree(map, cat.x - dx / d * 0.1, cat.y - dy / d * 0.1)) { cat.x -= dx / d * 4 * dt; cat.y -= dy / d * 4 * dt; }
     if (d > 1.6 && player.moving || d > 3.2) {
       var go = Math.min(SPEED * 1.15, 2 + (d - 1.2) * 5) * dt;
       cat.x += dx / d * go; cat.y += dy / d * go; cat.path = []; cat.wait = 1 + Math.random() * 2;
@@ -620,7 +622,7 @@
       p.px = p.x; p.py = p.y;
       p.x += vx + -player.dir * (player.moving ? 60 : 34) * dt * dt * 6;
       var ripple = calm ? 0 : Math.sin(clock * (player.moving ? 17 : 4) - i * 0.8) * (player.moving ? 130 : 26);
-      p.y += vy + ((player.moving ? 12 : 70) + ripple) * dt * dt * 6;
+      p.y += vy + ((player.moving ? 46 : 80) + ripple) * dt * dt * 6;
     });
     for (var n = 0; n < 4; n++) for (var k = 1; k < rope.length; k++) {
       var a = rope[k - 1], b = rope[k], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, off = (d - 1.7) / d;
@@ -660,15 +662,16 @@
 
   function blob(x, y, w) { rect('rgba(6,5,12,0.4)', x - w, y - 1, w * 2, 2); rect('rgba(6,5,12,0.4)', x - w + 2, y - 2, w * 2 - 4, 4); }
 
-  /* A ribbon through a list of points: ink first, then colour with a dark edge. */
-  function ribbon(points, color, dark) {
+  /* A ribbon through a list of points, `from` pixels thick growing to `to`: ink
+     first, then colour with a dark lower edge. */
+  function ribbon(points, color, dark, from, to) {
     var cells = [];
     for (var i = 1; i < points.length; i++) for (var k = 0; k < 1; k += 0.34) {
-      cells.push([Math.round(points[i - 1][0] + (points[i][0] - points[i - 1][0]) * k), Math.round(points[i - 1][1] + (points[i][1] - points[i - 1][1]) * k), i > points.length - 3 ? 1 : 2]);
+      cells.push([Math.round(points[i - 1][0] + (points[i][0] - points[i - 1][0]) * k), Math.round(points[i - 1][1] + (points[i][1] - points[i - 1][1]) * k), Math.round(from + (to - from) * i / (points.length - 1))]);
     }
-    cells.forEach(function (c) { rect('#000', c[0] - 1, c[1] - 1, 4 - (c[2] < 2), c[2] + 2); });
-    cells.forEach(function (c) { rect(dark, c[0], c[1], c[2], c[2]); });
-    cells.forEach(function (c) { rect(color, c[0], c[1], c[2], 1); });
+    cells.forEach(function (c) { rect('#000', c[0] - 1, c[1] - 1, 4, c[2] + 2); });
+    cells.forEach(function (c) { rect(dark, c[0], c[1], 2, c[2]); });
+    cells.forEach(function (c) { rect(color, c[0], c[1], 2, Math.max(1, c[2] - 1)); });
   }
 
   /* Anyone with legs. Drawn facing right in a frame that flips; the body bobs on
@@ -683,9 +686,9 @@
       rect(foot, fx - 1, -4 - lift, 3, 3);              // a tab, one pixel narrower where it lands
       rect(k.foot ? '#000' : foot, fx - 1, -1 - lift, 2, 1);
     });
-    var a = ATLAS[who.kind], lean = run ? 1 : 0, top = -2 - a[3] + up, neck = a[3] - 6;
+    var a = ATLAS[who.kind], lean = run ? 1 : 0, top = -2 - a[3] + up, neck = a[3] - 7;
     /* The head leads a step ahead of the body when they hurry. */
-    ctx.drawImage(atlas, a[0], a[1] + neck, a[2], 6, -a[2] / 2, top + neck, a[2], 6);
+    ctx.drawImage(atlas, a[0], a[1] + neck, a[2], 7, -a[2] / 2, top + neck, a[2], 7);
     ctx.drawImage(atlas, a[0], a[1], a[2], neck, -a[2] / 2 + lean, top, a[2], neck);
     ctx.restore();
   }
@@ -698,14 +701,14 @@
       var bend = run ? 2.9 + Math.sin(t * 13 - i * 0.6) * 0.35 : 2.5 + Math.sin(t * 2.6 - i * 0.35) * 0.9 + i * 0.12, prev = tail[i - 1];
       tail.push(i ? [prev[0] + Math.cos(bend) * 1.5, prev[1] - Math.abs(Math.sin(bend)) * 1.5] : [run ? -8 : -4, (run ? -7 : -3) + hop]);
     }
-    ribbon(tail, '#5f4038', '#38242a');
+    ribbon(tail, '#5f4038', '#38242a', 2, 1);
     if (run) [[-6, 0], [-3, 1], [4, 1], [7, 0]].forEach(function (f) {
       var q = t * 13 + f[1] * Math.PI;
       rect('#000', f[0] - 1 + Math.round(Math.cos(q) * 2), -4, 4, 4 - Math.round(Math.max(0, Math.sin(q))));
       rect('#5f4038', f[0] + Math.round(Math.cos(q) * 2), -4, 2, 3 - Math.round(Math.max(0, Math.sin(q))));
     });
     sprite(run ? 'catRun' : 'catSit', 0, run ? -2 + hop : 1);
-    if (!run && t % 3.4 > 3.25) rect('#5f4038', -2, -9, 7, 2);          // a slow blink
+    if (!run && t % 3.4 > 3.22) [-3, 3].forEach(function (ex) { rect('#d9c6a4', ex, -9, 2, 1); rect('#5f4038', ex, -8, 2, 1); });   // a slow blink
     ctx.restore();
   }
 
@@ -855,8 +858,8 @@
     layer.push([player.y, function () {
       var x = snap(player.x * T), y = snap(player.y * T);
       if (!demo) ctx.drawImage(ring, x - 12, y - 4);
+      ribbon(rope.map(function (p) { return [p.x, p.y - 1]; }), '#bf302f', '#74202b', 3, 4);
       figure(player, x, y);
-      ribbon(rope.map(function (p) { return [p.x, p.y]; }), '#bf302f', '#74202b');
     }]);
     layer.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (l) { l[1](); });
 
