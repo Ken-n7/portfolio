@@ -171,6 +171,8 @@
 }
 
 .game-talk {
+  --color-muted: #37333F;        /* buttons have to lift off this panel */
+  --color-muted-hover: #454050;
   width: min(40rem, calc(100% - 2rem));
   margin: auto auto 2rem;
   padding: var(--space-md);

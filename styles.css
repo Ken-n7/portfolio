@@ -1,6 +1,6 @@
 /* ==========================================================================
    John Kenneth Cañete — Portfolio
-   Style:      Dark pixel dungeon. Slate rooms in a void, stone walls, wood HUD.
+   Style:      A dungeon museum after closing. Quiet dark page, one lit room.
    Type:       Pixelify Sans (headings, buttons) + Commissioner (reading text)
    ========================================================================== */
 
@@ -53,43 +53,21 @@
 :root {
   color-scheme: dark;
 
-  --color-background:      light-dark(#A9B0BE, #08070C);   /* the void */
-  --color-floor:           light-dark(#D3D8E1, #282C36);
-  --color-surface:         light-dark(#E6E9EF, #171920);
-  --color-muted:           light-dark(#C6CBD6, #2F333E);
-  --color-foreground:      light-dark(#1A1C26, #F4F3EE);
-  --color-muted-foreground:light-dark(#3C4152, #B9BDCA);
-  --color-border:          light-dark(#9DA4B4, #3A3E49);
-  --color-ink:             light-dark(#2A2D3A, #0B0A10);
-  --color-accent:          light-dark(#6A4708, #F2C14E);
-  --color-accent-hover:    light-dark(#523603, #FFD75E);
-  --color-on-accent:       light-dark(#FFFFFF, #1C1408);
-  --color-pd-scrim:        light-dark(rgb(211 216 225 / 0.98), rgb(8 7 12 / 0.985));
+  --color-background:      light-dark(#F3F3F5, #050409);   /* the void around the museum */
+  --color-surface:         light-dark(#FFFFFF, #131218);
+  --color-muted:           light-dark(#E4E4E9, #1F1D27);   /* raised: buttons, tags */
+  --color-muted-hover:     light-dark(#D8D8DF, #2A2834);
+  --color-foreground:      light-dark(#17161C, #F1EFEA);
+  --color-muted-foreground:light-dark(#504E59, #A9A6B2);
+  --color-faint:           light-dark(#696674, #8A8795);   /* counts and captions */
+  --color-border:          light-dark(rgb(23 22 28 / 0.12), rgb(241 239 234 / 0.1));
+  --color-pd-scrim:        light-dark(rgb(243 243 245 / 0.98), rgb(5 4 9 / 0.985));
 
-  /* Stone blocks: lit from above, so four facets and a face. */
-  --stone-hi:   light-dark(#EEF0F5, #5F6373);
-  --stone-mid:  light-dark(#BCC2CE, #4A4D5B);
-  --stone-lo:   light-dark(#9BA2B2, #393B48);
-  --stone:      light-dark(#D0D5DE, #525666);
-  --mortar:     light-dark(#8A91A2, #292B35);
-  --stone-text: light-dark(#1A1C26, #FFFFFF);
-
-  /* HUD wood and doorway gold are the same day and night. */
-  --wood-rim: #AF9879;
-  --wood:     #6F5940;
-  --wood-lo:  #46351F;
-  --gold-hi:  #BD9643;
-  --gold-mid: #80692F;
-  --gold-lo:  #534122;
-
-  --seam-lo: light-dark(rgb(40 46 66 / 0.20), rgb(0 0 0 / 0.36));
-  --seam-hi: light-dark(rgb(255 255 255 / 0.55), rgb(190 200 230 / 0.09));
-  --slab:    light-dark(rgb(40 46 66 / 0.07), rgb(0 0 0 / 0.17));
-
-  /* Each area has its own strip light. */
-  --neon-red:    light-dark(#A8323C, #C23A45);
-  --neon-violet: light-dark(#5A3CC0, #7A5AE0);
-  --neon-teal:   light-dark(#1F7A80, #3F9AA0);
+  /* Torch gold, the one accent: the way into the museum, and focus. */
+  --gold:       #F2C14E;
+  --gold-hover: #FFD36B;
+  --on-gold:    #1A1305;
+  --color-accent: light-dark(#7A5200, #F2C14E);
 
   /* Type */
   --font-heading: 'Pixelify Sans', 'Courier New', monospace;
@@ -111,21 +89,13 @@
   --space-xl:  4rem;
   --space-2xl: 6rem;
 
-  /* One art pixel. Four offset shadows draw an outline with its corners
-     knocked out, which is what makes a box read as a sprite. */
-  --px: 2px;
-  --edge: var(--color-ink);
-  --pixel-box:
-    0 calc(-1 * var(--px)) 0 var(--edge), 0 var(--px) 0 var(--edge),
-    calc(-1 * var(--px)) 0 0 var(--edge), var(--px) 0 0 var(--edge);
+  --px: 2px;                /* one art pixel */
 
   /* Motion */
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-fast: 120ms;
   --dur-mid:  220ms;
   --dur-slow: 420ms;
-
-  --cast: 0 8px 0 rgb(0 0 0 / 0.2);
 
   --maxw: 1184px;
 }
@@ -163,7 +133,7 @@ body {
 
 h1, h2, h3, h4 {
   font-family: var(--font-heading);
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1.12;
   letter-spacing: 0;
   margin: 0;
@@ -195,8 +165,8 @@ hr { display: none; } /* separators are handled by section rhythm */
 }
 
 ::selection {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--gold);
+  color: var(--on-gold);
 }
 
 .skip-link {
@@ -205,8 +175,8 @@ hr { display: none; } /* separators are handled by section rhythm */
   top: -100px;
   z-index: 100;
   padding: var(--space-xs) var(--space-sm);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--gold);
+  color: var(--on-gold);
   font-weight: 600;
   transition: top var(--dur-mid) var(--ease-out-expo);
 }
@@ -223,96 +193,33 @@ hr { display: none; } /* separators are handled by section rhythm */
   padding-inline: var(--space-md);
 }
 
-/* Jumping to a section stops with its sign in view. */
-.section { scroll-margin-top: 8.5rem; }
-.section > .wrap { padding-block: var(--space-lg) var(--space-2xl); }
+.section { padding-bottom: var(--space-2xl); }
 
-/* One wall block, tiled. Conic facets make the bevel, a quarter-tile makes the
-   flat face, two lines make the mortar. --b is the block's size. */
-.site-header, main .wrap, .site-footer {
-  --b: 24px;
-  --blocks:
-    linear-gradient(var(--mortar) 1px, transparent 0) 0 0 / var(--b) var(--b) round border-box,
-    linear-gradient(90deg, var(--mortar) 1px, transparent 0) 0 0 / var(--b) var(--b) round border-box,
-    conic-gradient(from 90deg at 45% 45%, var(--stone) 25%, transparent 0) calc(var(--b) * -0.18) calc(var(--b) * -0.18) / var(--b) var(--b) round border-box,
-    conic-gradient(from 45deg at 53% 53%, var(--stone-mid) 25%, var(--stone-lo) 0 50%, var(--stone-mid) 0 75%, var(--stone-hi) 0) 0 0 / var(--b) var(--b) round border-box;
+/* Four offset shadows in the box's own colour knock its corners out, so it
+   reads as a sprite without an outline. Set here, not on :root, so each box
+   uses its own --fill. */
+.btn, .site-nav .nav-cta, .pd-close, .project-links a, .project-open {
+  --fill: var(--color-muted);
+  --pixel-box:
+    0 calc(-1 * var(--px)) 0 var(--fill), 0 var(--px) 0 var(--fill),
+    calc(-1 * var(--px)) 0 0 var(--fill), var(--px) 0 0 var(--fill);
 }
 
-/* A room: flagstone floor between two walls, with the void outside. The floor
-   is a 64px grid; the extra layers darken and split a few of the slabs,
-   on periods long enough that the repeat does not show. */
-main .wrap {
-  --room: var(--color-floor);
-  --quad: from 90deg at;
-  position: relative;
-  background:
-    conic-gradient(var(--quad) calc(100% - 64px) calc(100% - 2px), var(--seam-lo) 25%, transparent 0) 64px 96px / 320px 256px padding-box,
-    conic-gradient(var(--quad) calc(100% - 2px) calc(100% - 32px), var(--seam-lo) 25%, transparent 0) 32px 128px / 320px 256px padding-box,
-    conic-gradient(var(--quad) calc(100% - 64px) calc(100% - 2px), var(--seam-lo) 25%, transparent 0) 128px 32px / 512px 320px padding-box,
-    conic-gradient(var(--quad) calc(100% - 2px) calc(100% - 32px), var(--seam-lo) 25%, transparent 0) 96px 32px / 512px 320px padding-box,
-    conic-gradient(var(--quad) calc(100% - 64px) calc(100% - 64px), var(--slab) 25%, transparent 0) 192px 64px / 448px 320px padding-box,
-    conic-gradient(var(--quad) calc(100% - 128px) calc(100% - 64px), var(--slab) 25%, transparent 0) 64px 256px / 576px 448px padding-box,
-    linear-gradient(var(--seam-lo) 1px, var(--seam-hi) 0 2px, transparent 0) 0 0 / 64px 64px padding-box,
-    linear-gradient(90deg, var(--seam-lo) 1px, var(--seam-hi) 0 2px, transparent 0) 0 0 / 64px 64px padding-box,
-    linear-gradient(var(--room), var(--room)) padding-box,
-    var(--blocks);
+/* Anything you can press is a flat block. */
+.btn, .site-nav .nav-cta, .pd-close, .project-links a {
+  border: 0;
+  background: var(--fill);
+  color: var(--color-foreground);
+  box-shadow: var(--pixel-box);
+  transition: background-color var(--dur-fast) var(--ease-out-expo), box-shadow var(--dur-fast) var(--ease-out-expo);
 }
-.section > .wrap { box-shadow: inset 0 10px 0 var(--seam-lo); }
-@media (min-width: 78rem) {
-  main .wrap { border-inline: var(--b) solid transparent; }
-  .section > .wrap { box-shadow: inset 6px 10px 0 var(--seam-lo); }
-}
+:is(.btn, .nav-cta, .pd-close, .project-links a):hover { --fill: var(--color-muted-hover); }
+:is(.btn, .nav-cta, .pd-close, .project-links a):active { translate: 0 1px; }
+.btn-primary { --fill: var(--gold); color: var(--on-gold); }
+.btn-primary:hover { --fill: var(--gold-hover); }
 
-/* The gold studs that fill a doorway. */
-.cue-inner::after {
-  background:
-    linear-gradient(var(--mortar) 1px, transparent 0) 0 0 / var(--b) var(--b) round border-box,
-    linear-gradient(90deg, var(--mortar) 1px, transparent 0) 0 0 / var(--b) var(--b) round border-box,
-    conic-gradient(from 45deg at 53% 53%, var(--gold-mid) 25%, var(--gold-lo) 0 50%, var(--gold-mid) 0 75%, var(--gold-hi) 0) 0 0 / var(--b) var(--b) round border-box;
-}
-
-/* The three areas of the museum, in the same colours the game uses. */
-:is(#work, .cue:has(+ #work)) .wrap { --room: light-dark(#D2D2E3, #2A2840); --neon: var(--neon-violet); }
-:is(#side-quests, .cue:has(+ #side-quests)) .wrap { --room: light-dark(#CEDBDD, #272E30); --neon: var(--neon-teal); }
-.cue:has(+ #contact) .wrap { --neon: var(--gold-hi); }
-
-/* White pixel type with a black edge, for anything set on wood or stone. */
-.btn-primary, .nav-cta, .sign, .hud, .pd-close {
-  color: #FFFFFF;
-  text-shadow: 1px 1px 0 #0B0A10, -1px 1px 0 #0B0A10, 1px -1px 0 #0B0A10, -1px -1px 0 #0B0A10, 0 2px 0 #0B0A10;
-}
-/* The HUD panel: tan rim, brown face, dark inner edge. */
-.btn-primary, .site-nav .nav-cta, .sign, .hud, .pd-close {
-  border: var(--px) solid var(--wood-rim);
-  background: var(--wood);
-  box-shadow: var(--pixel-box), inset 0 0 0 1px var(--wood-lo);
-}
-/* A loose stone block: same bevel as the walls, mitred by the borders. */
-.btn-ghost, .project-links a, .logo {
-  border: var(--px) solid;
-  border-color: var(--stone-hi) var(--stone-mid) var(--stone-lo);
-}
-/* The same thin frame the museum hangs its screens in: metal, brass corners. */
-.project-open, .pd-shot, .contact-card {
-  --brass: #C89A45 16px, transparent 0 calc(100% - 16px), #C89A45 0;
-  position: relative;
-  border: 3px solid light-dark(#9BA2B2, #5F6373);
-  box-shadow: var(--pixel-box), var(--cast);
-}
-:is(.project-open, .contact-card)::before {
-  content: "";
-  position: absolute;
-  inset: -3px;
-  z-index: 1;
-  background:
-    linear-gradient(90deg, var(--brass)) top / 100% 3px,
-    linear-gradient(90deg, var(--brass)) bottom / 100% 3px,
-    linear-gradient(var(--brass)) left / 3px 100%,
-    linear-gradient(var(--brass)) right / 3px 100%;
-  background-repeat: no-repeat;
-  pointer-events: none;
-}
-.btn-ghost, .project-links a { background: var(--stone); color: var(--stone-text); box-shadow: var(--pixel-box); }
+/* Line icons are all one weight. */
+svg[stroke] { stroke-width: 1.5; }
 
 /* --------------------------------------------------------------------------
    4. Header / nav
@@ -322,26 +229,8 @@ main .wrap {
   position: sticky;
   top: 0;
   z-index: 50;
-  --b: 12px;
-  border-bottom: var(--b) solid transparent;
-  background: linear-gradient(var(--color-surface), var(--color-surface)) padding-box, var(--blocks);
-  box-shadow: 0 8px 0 var(--color-surface), 0 9px 0 var(--color-ink);
-}
-
-/* The strip light under the wall. The lit part is how far down the page you
-   are. Scaled rather than sized, so it never triggers a reflow while scrolling. */
-.site-header::before,
-.site-header::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 calc(-1 * var(--b) - 5px);
-  height: 2px;
-  background: var(--neon-red);
-}
-.site-header::after {
-  background: var(--color-accent-hover);
-  transform: scaleX(var(--scroll, 0));
-  transform-origin: left center;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-background);
 }
 
 .header-inner {
@@ -349,14 +238,14 @@ main .wrap {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-sm);
-  min-height: 4.5rem;
+  min-height: 4rem;
 }
 
 .brand {
   display: inline-flex;
   align-items: baseline;
   font-family: var(--font-heading);
-  font-weight: 700;
+  font-weight: 500;
   white-space: nowrap;           /* never let the name stack */
   min-width: 0;
   flex: 0 1 auto;
@@ -376,7 +265,7 @@ main .wrap {
   font-size: 1.0625rem;
   color: var(--color-muted-foreground);
 }
-.site-nav a:hover { color: var(--color-foreground); background: var(--color-muted); }
+.site-nav a:hover { color: var(--color-foreground); }
 
 .theme-toggle {
   display: inline-flex;
@@ -390,7 +279,7 @@ main .wrap {
   color: var(--color-muted-foreground);
   cursor: pointer;
 }
-.theme-toggle:hover { color: var(--color-foreground); background: var(--color-muted); }
+.theme-toggle:hover { color: var(--color-foreground); }
 .theme-toggle svg { width: 18px; height: 18px; }
 
 /* Shows the mode you'd switch *to*. */
@@ -399,12 +288,7 @@ main .wrap {
 :root[data-theme="light"] .theme-toggle .icon-sun  { display: none; }
 :root[data-theme="light"] .theme-toggle .icon-moon { display: block; }
 
-.site-nav .nav-cta {
-  margin-inline: var(--px);
-  color: #FFFFFF;
-  font-weight: 700;
-}
-.nav-cta svg, .btn svg[viewBox="0 0 16 12"] { width: 24px; height: 18px; flex: none; }
+.site-nav .nav-cta { min-height: 36px; margin-left: var(--space-2xs); color: var(--color-foreground); }
 
 /* Below 46rem the handle stands in for the name entirely. */
 @media (max-width: 46rem) {
@@ -415,7 +299,6 @@ main .wrap {
   .nav-hide-sm { display: none; }
   .site-nav ul { gap: 0; }
   .site-nav a { padding-inline: 0.5rem; font-size: 1rem; }
-  .nav-cta svg { display: none; }
   .header-inner { gap: 0.25rem; min-height: 4rem; padding-inline: var(--space-sm); }
 }
 
@@ -423,99 +306,32 @@ main .wrap {
    5. Hero
    -------------------------------------------------------------------------- */
 
-.hero > .wrap { padding-block: clamp(3rem, 6vw, 5.5rem); overflow: hidden; }
-
+/* The museum lobby is the hero. It stays night in both themes, and the picture
+   fades into the same void, so text and scene share one dark room. */
+.hero { color-scheme: dark; background: var(--color-background); color: var(--color-foreground); overflow: hidden; }
 .hero-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  position: relative;
+  display: flex;
   align-items: center;
-  gap: clamp(2rem, 5vw, 4rem);
+  min-height: min(calc(100svh - 10rem), 42rem);
+  padding-block: var(--space-xl);
 }
+.hero-copy { position: relative; z-index: 1; width: min(31rem, 44%); }
+.hero-title { font-size: clamp(2.25rem, 4vw, 3.375rem); line-height: 1.06; text-wrap: pretty; }
+.hero-lead { max-width: 26rem; margin-top: var(--space-md); font-size: 1.125rem; line-height: 1.6; color: var(--color-muted-foreground); }
+.hero-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: 2rem; }
+.hero-scene { position: absolute; right: -7rem; top: 50%; width: min(56rem, 66%); translate: 0 -50%; }
+.hero-scene img { width: 100%; }
 
-.hero h1 { line-height: 1; }
-.hero-title {
-  display: block;
-  font-size: clamp(2.75rem, 5.6vw, 4.5rem);
-  white-space: nowrap;
-  --o: light-dark(#F4F6F9, #0B0A10);
-  text-shadow: 2px 0 0 var(--o), -2px 0 0 var(--o), 0 2px 0 var(--o), 0 -2px 0 var(--o),
-    2px 2px 0 var(--o), -2px 2px 0 var(--o), 2px -2px 0 var(--o), -2px -2px 0 var(--o),
-    0 6px 0 rgb(0 0 0 / 0.25);
-}
-.hero-greeting { display: block; margin-bottom: 0.35em; font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 500; color: var(--color-muted-foreground); }
-.hero-emphasis { color: var(--color-accent); }
-
-.hero-lead {
-  max-width: 40ch;
-  margin-top: var(--space-md);
-  line-height: 1.7;
-  color: var(--color-muted-foreground);
-}
-.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); margin-top: var(--space-md); }
 .hero-socials { display: flex; gap: 0.25rem; }
 .hero-source-link { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--color-muted-foreground); }
 .hero-source-link svg { width: 20px; height: 20px; }
-.hero-source-link:hover { color: var(--color-accent); }
-
-/* A look through the door: the real museum, and a way in. A brass frame with
-   a brazier either side. */
-.hero-door {
-  position: relative;
-  display: block;
-  margin: var(--px) var(--px) 1.5rem;
-  border: 4px solid;
-  border-color: #D9AE5C #A5823A #80692F;
-  box-shadow: var(--pixel-box), var(--cast);
-}
-.hero-door:hover { --edge: var(--color-accent); }
-.hero-door img { width: 100%; }
-.torch {
-  position: absolute;
-  z-index: 1;
-  bottom: -2.5rem;
-  left: -1.75rem;
-  width: 32px;
-  height: 52px;
-  overflow: visible;
-}
-.torch + .torch { left: auto; right: -1.75rem; }
-.torch .flame { transform-origin: 8px 0; animation: flame 0.9s steps(1) infinite; }
-@keyframes flame { 50% { transform: scaleX(-1); } }
-.hero-door::before,
-.hero-door::after {
-  content: "";
-  position: absolute;
-  bottom: -11rem;
-  left: -12rem;
-  width: 21rem;
-  height: 21rem;
-  background: radial-gradient(closest-side, rgb(255 190 90 / 0.42), rgb(255 170 70 / 0.16) 45%, transparent);
-  pointer-events: none;
-}
-.hero-door::after { left: auto; right: -12rem; }
-
-/* Counts of what is on this page, nothing else. Update with the cards. */
-.hud {
-  display: grid;
-  gap: 3px;
-  width: 13rem;
-  margin: var(--space-lg) var(--px) 0;
-  padding: 5px;
-  font: 600 0.9375rem/18px var(--font-heading);
-  text-align: center;
-}
-.hud li { border: 1px solid #0B0A10; background: linear-gradient(var(--bar), var(--bar)) 0 0 / var(--fill) 100% no-repeat #33271A; }
+.hero-source-link:hover { color: var(--color-foreground); }
 
 @media (max-width: 52rem) {
-  .hero-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); }
-}
-@media (max-width: 46rem) {
-  .hero > .wrap { padding-block: 2.5rem 4.5rem; }
-  .hero-title { font-size: clamp(2.5rem, 13vw, 5rem); }
-  .hero-lead { margin-top: var(--space-sm); }
-  .hero-detail, .hud { display: none; }
-  .torch { left: -0.75rem; }
-  .torch + .torch { right: -0.75rem; }
+  .hero-layout { flex-direction: column; align-items: stretch; gap: var(--space-md); min-height: 0; padding-block: 3rem var(--space-md); }
+  .hero-copy { width: auto; }
+  .hero-scene { position: static; width: calc(100% + 7rem); margin-inline: -3.5rem; translate: none; }
 }
 
 /* --------------------------------------------------------------------------
@@ -529,20 +345,13 @@ main .wrap {
   gap: var(--space-2xs);
   max-width: 100%;
   min-height: 44px;
-  margin: var(--px);
-  padding: 0 var(--space-sm);
+  padding: 0 1.25rem;
   font-family: var(--font-heading);
   font-size: 1.0625rem;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 .btn svg { width: 16px; height: 16px; flex: none; }
-
-/* Hover lights the edge; pressing turns the bevel inside out. */
-:is(.btn, .nav-cta, .pd-close, .project-links a):hover { --edge: var(--color-accent); }
-:is(.btn-primary, .nav-cta, .pd-close):hover { border-color: #D6BE98; }
-:is(.btn-primary, .nav-cta, .pd-close):active { background: var(--wood-lo); border-color: var(--wood); }
-:is(.btn-ghost, .project-links a):active { background: var(--stone-mid); border-color: var(--stone-lo) var(--stone-mid) var(--stone-hi); }
 
 /* Addresses and handles need a legible @, which the pixel face hasn't got. */
 .site-header .handle, .contact-actions .btn, .talk-links .btn { font-family: var(--font-body); }
@@ -550,7 +359,6 @@ main .wrap {
 /* The contact email is longer than a narrow screen is wide, so it scales down
    to stay on one line instead of breaking across two. */
 @media (max-width: 30rem) {
-  .contact-actions { flex-direction: column; align-items: stretch; }
   .contact-actions .btn { padding-inline: 0.25rem; white-space: nowrap; font-size: min(var(--text-sm), 3.7vw); }
 }
 
@@ -558,10 +366,18 @@ main .wrap {
    7. Work grid
    -------------------------------------------------------------------------- */
 
-.work-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
-  gap: var(--space-lg) var(--space-md);
+.work-grid { display: grid; gap: var(--space-lg) 2rem; }
+@media (min-width: 40rem) { .work-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* One cover per hall gets the big wall: left in the first, right in the second.
+   The rows fill exactly for six and seven cards; check them when the count
+   changes. */
+@media (min-width: 62rem) {
+  .work-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .project { grid-column: span 4; }
+  .project:first-child { grid-area: 1 / 1 / span 2 / span 8; }
+  #side-quests .project:first-child { grid-column: 5 / -1; }
+  #side-quests .project:nth-child(n + 4) { grid-column: span 3; }
+  .project:first-child .project-shot { aspect-ratio: auto; }
 }
 
 /* Each card carries its own --theme-color, sampled from its screenshot. */
@@ -570,35 +386,53 @@ main .wrap {
 /* The whole card is the trigger. The links live in the overlay, so nothing
    here competes for the click. */
 .project-open {
+  --fill: light-dark(#D3D3DB, #25232E);
   position: relative;
-  display: block;
-  width: calc(100% - 2 * var(--px));
-  margin: var(--px);
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
   padding: 0;
+  border: 0;
   text-align: left;
-  background: var(--color-surface);
+  background: #131218;           /* dark in both themes: the wordmarks need it */
   cursor: pointer;
-  color: inherit;
+  color: #FFFFFF;
   font: inherit;
-  transition: translate var(--dur-fast) steps(2), box-shadow var(--dur-fast) steps(2);
+  box-shadow: var(--pixel-box);
+  transition: box-shadow var(--dur-fast) var(--ease-out-expo);
 }
-.project-open:hover,
-.project-open:focus-visible {
-  --edge: var(--color-accent);
-  translate: calc(-1 * var(--px)) calc(-1 * var(--px));
-  box-shadow: var(--pixel-box), var(--cast), 0 12px 0 rgb(0 0 0 / 0.2);
+
+/* The museum's own marker: a white edge, and an arrow over what you're at. */
+.project-open:is(:hover, :focus-visible) { --fill: var(--color-foreground); }
+.project-open::before {
+  content: "";
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: calc(50% - 9px);
+  width: 18px;
+  height: 10px;
+  background: var(--color-foreground);
+  clip-path: polygon(0 0, 18px 0, 18px 2px, 16px 2px, 16px 4px, 14px 4px, 14px 6px, 12px 6px, 12px 8px, 10px 8px, 10px 10px, 8px 10px, 8px 8px, 6px 8px, 6px 6px, 4px 6px, 4px 4px, 2px 4px, 2px 2px, 0 2px);
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity var(--dur-fast) var(--ease-out-expo), transform var(--dur-fast) var(--ease-out-expo);
 }
+.project-open:is(:hover, :focus-visible)::before { opacity: 1; transform: none; }
 
 .project-shot {
   position: relative;
   display: block;
-  aspect-ratio: 3 / 2;           /* landscape, but tall enough that the wash
-                                    below the title never reaches the subject */
+  flex: 1 1 auto;
+  width: 100%;
+  aspect-ratio: 16 / 9;
   overflow: hidden;
   background: var(--color-muted);
 }
 
 .project-shot img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -609,9 +443,7 @@ main .wrap {
    losing the subject, so they sit whole on a tinted stage instead. */
 .project-shot.is-portrait,
 .project-shot.is-icon {
-  background:
-    radial-gradient(75% 90% at 50% 0%, hsl(var(--theme-color) / 0.45), transparent 70%),
-    var(--color-muted);
+  background: var(--color-muted);
 }
 
 .project-shot.is-portrait img {
@@ -634,20 +466,8 @@ main .wrap {
   border-radius: 22%;
 }
 
-/* A solid nameplate across the foot of the cover, under a strip light in the
-   project's own colour. It is dark in both themes, because the wordmarks on it
-   were drawn for a dark ground. */
-.project-face {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 2px;
-  padding: 0 var(--space-sm) var(--space-2xs);
-  --glow: color-mix(in srgb, hsl(var(--theme-color)), #FFFFFF 28%);
-  background: linear-gradient(transparent 69%, #0B0A10 0 calc(69% + 4px), var(--glow) 0 calc(69% + 6px), rgb(11 10 16 / 0.93) 0);
-}
+/* The nameplate under the cover, one height for every card. */
+.project-face { display: flex; flex: none; align-items: center; height: 4rem; padding-inline: var(--space-sm); }
 
 /* The card is just the mark; the meta line belongs to the opened view, where
    there is room for it. */
@@ -667,7 +487,7 @@ main .wrap {
 /* The card ground is the inset shadow — always dark, whatever the theme — so
    the lockup ignores the palette and stays light, and always takes the
    dark-ground artwork. */
-.project-face .brand { margin-bottom: 0.15rem; }
+.project-face .brand { margin-bottom: 0; }
 .project-face .brand,
 .project-face .brand-words,
 .project-face .brand-probxcape,
@@ -675,10 +495,6 @@ main .wrap {
 .project-face .brand-sub { color: rgba(255, 255, 255, 0.72); }
 .project-face .brand img { max-height: 2.2rem; }
 .project-face .brand-glyph { width: 1.8rem; height: 1.8rem; }
-/* The wash under the text can't be trusted where a screenshot is bright —
-   Sip's white martini vanished into its own cocktail photos. */
-.project-face .brand img,
-.project-face .brand-glyph { filter: drop-shadow(0 1px 6px rgba(6, 10, 20, 0.95)); }
 .project-face .brand-words > span:first-child { font-size: clamp(0.95rem, 2vw, 1.2rem); }
 .project-face .brand-probxcape { font-size: clamp(1.5rem, 3.4vw, 2.1rem); }
 .brand.brand-tagtune { display: block; font-family: var(--font-mono); font-weight: 700; letter-spacing: 0; white-space: pre; }
@@ -697,7 +513,6 @@ main .wrap {
   line-height: 1.15;
   letter-spacing: -0.02em;
   color: #FFFFFF;
-  text-shadow: 0 1px 12px hsl(var(--theme-color) / 0.9);
 }
 
 /* A trailing clause inside a title — "(EFP Supply Chain)" — is context, not
@@ -718,7 +533,6 @@ main .wrap {
   font-size: var(--text-xs);
   letter-spacing: 0.05em;
   color: rgba(255, 255, 255, 0.82);
-  text-shadow: 0 1px 10px hsl(var(--theme-color) / 0.9);
 }
 
 
@@ -786,11 +600,8 @@ main .wrap {
   aspect-ratio: 3 / 2;           /* same shape as the card it flies from */
   max-height: 26svh;             /* leave the description room on a phone */
   flex: 0 0 auto;
-  margin: var(--px);
   overflow: hidden;
-  background:
-    radial-gradient(70% 85% at 50% 10%, hsl(var(--theme-color) / 0.4), transparent 72%),
-    hsl(var(--theme-color) / 0.12);
+  background: var(--color-surface);
 }
 
 .pd-img, .pd-video { width: 100%; height: 100%; object-fit: cover; object-position: top center; }
@@ -816,7 +627,6 @@ main .wrap {
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;                 /* or the scroller below can never shrink */
-  border-width: 0;               /* a slab only once it has its own column */
 }
 
 .pd-title {
@@ -828,8 +638,8 @@ main .wrap {
 .pd-kicker {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  letter-spacing: 0.05em;
-  color: var(--color-accent);
+  letter-spacing: 0;
+  color: var(--color-muted-foreground);
   margin: 4px 0 var(--space-sm);
 }
 
@@ -1014,7 +824,7 @@ main .wrap {
   }
   .pd-grid  { gap: var(--space-lg); align-items: center; align-content: center; }
   .pd-left  { min-height: 0; }
-  .pd-right { max-height: 100%; margin: var(--px); padding: var(--space-md); border: 3px solid light-dark(#9BA2B2, #5F6373); background: var(--color-surface); box-shadow: var(--pixel-box), var(--cast); }
+  .pd-right { max-height: 100%; }
   .pd-shot  { max-height: none; }
 }
 
@@ -1043,13 +853,12 @@ main .wrap {
 .tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
 .tags li {
-  padding: 3px 10px;
-  background: hsl(var(--theme-color) / 0.22);
-  border-left: 3px solid hsl(var(--theme-color));
+  padding: 4px 8px;
+  background: var(--color-muted);
   font-size: var(--text-xs);
   color: var(--color-foreground);
 }
@@ -1059,7 +868,7 @@ main .wrap {
   flex-wrap: wrap;
   gap: var(--space-sm);
   padding-top: var(--space-sm);
-  border-top: 2px solid var(--color-border);
+  border-top: 1px solid var(--color-border);
 }
 
 .project-links a {
@@ -1067,7 +876,6 @@ main .wrap {
   align-items: center;
   gap: 6px;
   min-height: 44px;
-  margin: var(--px);
   padding: 0 var(--space-sm);
   font-family: var(--font-heading);
   font-size: 1.0625rem;
@@ -1122,15 +930,15 @@ main .wrap {
   gap: var(--space-xs);
   align-items: start;
   padding-block: var(--space-sm);
-  border-top: 2px solid var(--seam-lo);
+  border-top: 1px solid var(--color-border);
 }
 .rail:first-child { border-top: 0; padding-top: 0; }
 .rail:last-child { padding-bottom: 0; }
 
 .rail-label {
   font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--color-accent);
+  font-weight: 400;
+  color: var(--color-muted-foreground);
 }
 
 /* Static rows — the chips wrap onto as many lines as they need. Nothing
@@ -1138,41 +946,11 @@ main .wrap {
 .rail-set {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2xs);
+  gap: 0.75rem 1.75rem;
 }
 
-.logo {
-  --brand-use: var(--brand-dark);
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.875rem;
-  background: var(--color-surface);
-  box-shadow: 0 0 0 1px var(--color-ink);
-  border-width: 1px;
-  font-size: var(--text-sm);
-  color: var(--color-muted-foreground);
-  white-space: nowrap;
-}
-
-/* Brand hexes are fixed, but half of them are near-black (Next, Vercel,
-   GitHub, Socket.IO) and vanish on a dark ground. Each chip carries both a
-   light-ground and a dark-ground value inline; the theme picks one. This is
-   the one place a colour can't come from a token — it belongs to the brand,
-   not the page. */
-:root[data-theme="light"] .logo { --brand-use: var(--brand); }
-
-.logo svg {
-  width: 18px; height: 18px;
-  flex: none;
-  fill: currentColor;
-  color: var(--brand-use);          /* the mark keeps its brand colour */
-}
-
-.logo:hover {
-  color: var(--color-foreground);
-  background: color-mix(in srgb, var(--brand-use) 9%, var(--color-surface));
-}
+.logo { display: flex; align-items: center; gap: 0.5rem; white-space: nowrap; }
+.logo svg { width: 18px; height: 18px; flex: none; fill: currentColor; color: var(--color-faint); }
 
 @media (min-width: 46rem) {
   .rail { grid-template-columns: 9rem minmax(0, 1fr); gap: var(--space-md); }
@@ -1181,41 +959,22 @@ main .wrap {
   .rail-label { padding-top: 6px; }
 }
 
-/* On a portrait phone the full-size chips fit two or three to a line and wrap
-   into a ragged pile. Smaller chips fit three or four and the rows come out
-   even. */
-@media (max-width: 30rem) {
-  .logo {
-    gap: 0.4rem;
-    padding: 0.375rem 0.7rem;
-    font-size: var(--text-xs);
-  }
-  .logo svg { width: 15px; height: 15px; }
-  .rail-set { gap: 0.375rem; }
-}
-
 /* --------------------------------------------------------------------------
    9. Contact
    -------------------------------------------------------------------------- */
 
-.contact-card {
-  margin: var(--px);
-  padding: clamp(1rem, 5vw, 3.5rem);
-  background: var(--color-surface);
-}
-.contact-card h2 { max-width: 18ch; margin-bottom: var(--space-sm); font-size: clamp(1.75rem, 4.5vw, 2.75rem); }
-.contact-card p { max-width: 54ch; color: var(--color-muted-foreground); }
-.contact-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-md); }
+#contact { padding-top: var(--space-2xl); border-top: 1px solid var(--color-border); }
+.contact-card h2 { font-size: clamp(2.25rem, 4vw, 3.375rem); }
+.contact-card p { margin-top: var(--space-sm); font-size: 1.125rem; color: var(--color-muted-foreground); }
+.contact-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin-top: var(--space-md); }
 
 /* --------------------------------------------------------------------------
    10. Footer
    -------------------------------------------------------------------------- */
 
 .site-footer {
-  padding-block: var(--space-lg);
-  border-top: var(--b) solid transparent;
-  background: linear-gradient(var(--neon-red), var(--neon-red)) 0 8px / 100% 2px no-repeat padding-box,
-    linear-gradient(var(--color-surface), var(--color-surface)) padding-box, var(--blocks);
+  padding-block: 2rem;
+  border-top: 1px solid var(--color-border);
 }
 
 .footer-inner {
@@ -1228,7 +987,7 @@ main .wrap {
   color: var(--color-muted-foreground);
 }
 
-.footer-inner a:hover { color: var(--color-accent); }
+.footer-inner a:hover { color: var(--color-foreground); }
 .footer-links {
   display: flex;
   align-items: center;
@@ -1246,7 +1005,7 @@ main .wrap {
 
 .reveal {
   opacity: 0;
-  transform: translate3d(0, 18px, 0);
+  transform: translate3d(0, 10px, 0);
   transition: opacity var(--dur-slow) var(--ease-out-expo),
               transform var(--dur-slow) var(--ease-out-expo);
   transition-delay: var(--reveal-delay, 0ms);
@@ -1286,53 +1045,17 @@ main .wrap {
 @media print {
   body { background: #fff; color: #000; }
   .site-header, .contact-actions, .cue { display: none; }
-  main .wrap, .site-footer { background: none; }
-  .project, .logo, .contact-card { border: 1px solid #ccc; box-shadow: none; }
+  .project { border: 1px solid #ccc; }
   .reveal { opacity: 1; transform: none; }
   /* A marquee can't scroll on paper — unroll it and drop the duplicate sets. */
   .logo svg { color: #000; }
 }
 
-/* ===== Part: scroll-cue ===================================================
-   The wall between two rooms: a row of blocks, the dark face under it with the
-   area's strip light, and a wooden sign hung over both. */
-.cue > .cue-inner {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--space-2xs) var(--space-md);
-  padding-bottom: 1.75rem;
-  background:
-    linear-gradient(var(--neon, var(--neon-red)), var(--neon, var(--neon-red))) 0 calc(100% - 10px) / 100% 2px no-repeat padding-box,
-    linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
-    var(--blocks);
-  border-top: var(--b) solid transparent;
-}
-/* The way through to the next room. */
-.cue-inner::after {
-  content: "";
-  position: absolute;
-  top: calc(-1 * var(--b));
-  right: var(--space-md);
-  width: calc(2 * var(--b));
-  height: var(--b);
-}
-@media (min-width: 46rem) { .cue-inner::after { right: 64px; width: calc(5 * var(--b)); } }
-.sign {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-xs);
-  margin: -0.75rem var(--px) 0;
-  padding: 0.375rem var(--space-xs) 0.5rem;
-  font: 700 clamp(1.5rem, 3vw, 1.875rem)/1.1 var(--font-heading);
-  white-space: nowrap;
-}
-.cue-index { font-size: 1.125rem; color: #FFD75E; }
-.cue-text { font: inherit; }
-.cue-note { color: var(--color-muted-foreground); }
-@media (max-width: 46rem) {
-  .cue > .cue-inner { flex-direction: column; align-items: flex-start; }
-  .cue-note { font-size: var(--text-sm); }
-}
+/* ===== Part: section headings ============================================ */
+.cue { padding-block: var(--space-2xl) 2rem; }
+.cue-text { display: flex; align-items: baseline; gap: 0.75rem; font-size: clamp(1.75rem, 3vw, 2.25rem); }
+.cue-count { font-family: var(--font-body); font-size: 1rem; font-weight: 400; color: var(--color-faint); font-variant-numeric: tabular-nums; }
+.cue-note { margin-top: 0.25rem; color: var(--color-muted-foreground); }
 
 /* --------------------------------------------------------------------------
    14. Screen-reader only
