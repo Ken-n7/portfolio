@@ -14,11 +14,12 @@
 
   /* Three rooms in the dark, joined by corridors: a lobby with a hall either
      side, each two exhibits deep and as long as it needs to be. Everything is
-     in tiles. Room 0 is the lobby, 1 and 2 the halls. */
+     in tiles. Room 0 is the lobby, 1 and 2 the halls. The screen is 15 tall, so with
+     its walls the lobby fills as much of it (13) as Soul Knight's first room does. */
   function buildMap(mainCount, sideCount) {
     var cols = [mainCount, sideCount].map(function (n) { return Math.max(1, Math.ceil(n / 2)); });
     var left = { x: 2, y: 2, w: cols[0] * 5 + 1, h: 12 };
-    var lobby = { x: left.x + left.w + GAP, y: 3, w: LOBBY_W, h: 10 };
+    var lobby = { x: left.x + left.w + GAP, y: 3, w: LOBBY_W, h: 11 };
     var right = { x: lobby.x + lobby.w + GAP, y: 2, w: cols[1] * 5 + 1, h: 12 };
     var rooms = [lobby, left, right];
     var w = right.x + right.w + 2;
@@ -37,7 +38,7 @@
         for (var x = from; x < from + GAP; x++) floor[y * w + x] = 1;
       });
     });
-    var doors = [lobby.x - GAP, lobby.x - 1, lobby.x + lobby.w, lobby.x + lobby.w + GAP - 1].map(function (x) { return { x: x, up: 1 }; });
+    var doors = [lobby.x - GAP, lobby.x - 1, lobby.x + lobby.w, lobby.x + lobby.w + GAP - 1];
     /* Two doors that stay shut. Somewhere for the next idea to go. */
     [5, 6, 7].forEach(function (x) {
       gates.push({ x: lobby.x + x, y: lobby.y - 1, shut: true }, { x: lobby.x + x, y: lobby.y + lobby.h, shut: true });
@@ -61,8 +62,8 @@
     var mid = lobby.x + lobby.w / 2, end = lobby.x + lobby.w;
     props.push(
       { kind: 'brazier', x: mid - 2, y: 5 }, { kind: 'brazier', x: mid + 1, y: 5 },
-      { kind: 'brazier', x: lobby.x + 2.1, y: 12.4 }, { kind: 'brazier', x: end - 3.1, y: 12.4 },
-      { kind: 'statue', x: lobby.x + 0.2, y: 11.6 }, { kind: 'statue', x: end - 1.2, y: 11.6 },
+      { kind: 'brazier', x: lobby.x + 2.1, y: 13.4 }, { kind: 'brazier', x: end - 3.1, y: 13.4 },
+      { kind: 'statue', x: lobby.x + 0.2, y: 12.6 }, { kind: 'statue', x: end - 1.2, y: 12.6 },
       { kind: 'crate', x: left.x + 0.1, y: 13.8 }, { kind: 'crate', x: left.x + 0.1, y: 12.8 },
       { kind: 'plant', x: left.x + 1.3, y: 13.8 },
       { kind: 'chest', x: right.x + right.w - 1.5, y: 13.8 }, { kind: 'plant', x: right.x + 0.1, y: 13.8 });
@@ -89,6 +90,16 @@
   }
 
   var REACH = 1.7;       // how close, in tiles, before you can interact
+
+  /* Where the middle of the screen goes when you stand at (x, y): on you, but it stops at
+     the outer walls, with just enough dark left round them for the counters and the names.
+     w and h are the size of the screen in tiles. The building is 14.5 tall with its walls,
+     so a screen with room to spare holds still. */
+  function frameOn(map, x, y, w, h) {
+    var within = function (n, lo, hi) { return Math.max(lo, Math.min(hi, n)); };
+    return { x: w > map.w + 6 ? map.w / 2 : within(x, w / 2 - 3, map.w + 3 - w / 2),
+             y: h > 15.5 ? 8.25 : within(y - 0.875, h / 2 - 1, map.h - h / 2) };
+  }
 
   /* Visitors walk tile to tile. A node is where you'd stand in a tile, and
      exists only if there is room to. */
@@ -142,7 +153,7 @@
   }
 
   if (typeof module !== 'undefined') {       // tests/museum.test.js
-    module.exports = { buildMap: buildMap, isFree: isFree, REACH: REACH, buildNodes: buildNodes, nearestNode: nearestNode, findPath: findPath };
+    module.exports = { buildMap: buildMap, isFree: isFree, REACH: REACH, frameOn: frameOn, buildNodes: buildNodes, nearestNode: nearestNode, findPath: findPath };
     return;
   }
 
@@ -184,7 +195,7 @@
     { kind: 'frog', name: 'Tad', lines: ['Are the fireflies free?', "I'm not lost. I'm exploring."] },
     { kind: 'robot', name: 'Bolt', lines: ['Beep. The screens wake up when you get close.', 'Beep. The email address works. I checked.'] },
     { kind: 'moth', name: 'Sir Flutter', lines: ['So many lights. So little time.', 'I am not staring at the torch. You are.'] },
-    { kind: 'girl', name: 'Rhea', lines: ['I came for the final boss. It is just Ken.', 'Nice doors. Pointy.'] },
+    { kind: 'girl', name: 'Rhea', lines: ['I came for the final boss. It is just Ken.', 'Nice floors. Very dungeon.'] },
     { kind: 'ranger', name: 'Fen', lines: ['I tracked a bug all the way here.', 'Quiet. You will scare the duck.'] },
     { kind: 'skeleton', name: 'Boney', lines: ['Best holiday I have had since I died.', 'Say cheese. I cannot.'] },
     { kind: 'doctor', name: 'Dr. Beak', lines: ['Have you tried turning it off and on again?', 'Your code looks pale.'] },
@@ -217,6 +228,7 @@
   var view = null, dust = [], crowd = [], flies = [], nodes, speech = null, sayBox;
   var demo = false, pointer = null, page = null;       // the hero on the page is this same museum, playing itself
   var visited = {};
+  var upright = window.matchMedia('(pointer: coarse) and (orientation: portrait)');       // the same test shows .game-turn
   var running = false, calm = false, frame = 0, last = 0, clock = 0, scale = 4, dpr = 1, bannerTimer = 0;
 
   function sectionInfo(id) {
@@ -244,6 +256,9 @@
       '<p class="game-say" aria-live="polite" hidden></p>' +
       '<div class="game-stick" aria-hidden="true"><i></i></div>' +
       '<button type="button" class="game-act" aria-label="Look" disabled><i></i></button>' +
+      '<div class="game-turn" role="status"><i aria-hidden="true"></i><strong>Turn your phone sideways</strong>' +
+      "<p>The museum is too wide to stand up. If it won't turn, check that rotation lock is off.</p>" +
+      '<button type="button" class="btn btn-primary">Turn it for me</button></div>' +
       '<dialog class="game-talk" aria-labelledby="talk-name"><div class="talk-face" aria-hidden="true"></div>' +
       '<div class="talk-body"><h2 id="talk-name">Ken</h2><p>Hey, welcome in. Main Quests are through the left door, Side Quests through the right. If something here gives you an idea, message me.</p>' +
       '<div class="talk-links"></div><button type="button" class="btn btn-ghost talk-bye">Keep exploring</button></div></dialog>';
@@ -387,10 +402,10 @@
       if (!wall(x, y + 1)) g.drawImage(atlas, 96, themeAt(x) * T, T, 8, x * T, (y + 1) * T, T, 8);
     }
     map.gates.forEach(function (t) { g.drawImage(atlas, 0, 48, T, T, t.x * T, t.y * T, T, T); });
-    /* Lowered, a door is a row of studs you walk over. */
-    map.doors.forEach(function (d) { DOOR.forEach(function (y) {
-      g.drawImage(atlas, 0, 48, T, T, d.x * T, y * T, T, T);
-      g.fillStyle = 'rgba(12,8,4,0.38)'; g.fillRect(d.x * T, y * T, T, T);
+    /* A doorway is a row of studs you walk over. */
+    map.doors.forEach(function (x) { DOOR.forEach(function (y) {
+      g.drawImage(atlas, 0, 48, T, T, x * T, y * T, T, T);
+      g.fillStyle = 'rgba(12,8,4,0.38)'; g.fillRect(x * T, y * T, T, T);
     }); });
     [[map.rooms[0].x + 3.4, 10.6], [map.rooms[1].x + map.rooms[1].w / 2, 12.3], [map.rooms[2].x + map.rooms[2].w - 4, 7.4]].forEach(function (p) {
       var a = ATLAS.skull;
@@ -400,6 +415,24 @@
   }
 
   /* ---- Input ---------------------------------------------------------- */
+
+  /* Phones play sideways and full screen. Android does that when asked, but only just after
+     a tap. iPhones never do, and a shared #game link has no tap, so for them there is
+     .game-turn, which stays up for as long as the phone does. */
+  function canTurn() { return !!(document.fullscreenEnabled && window.screen.orientation && window.screen.orientation.lock); }
+
+  function turn() {
+    if (!canTurn() || !window.matchMedia('(pointer: coarse)').matches) return;
+    document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(function () {
+      return running ? window.screen.orientation.lock('landscape') : document.exitFullscreen();
+    }).catch(function () {});                  // no is a fine answer: the sign is up
+  }
+
+  /* Under the notch and out to the edges, but only in here: the page isn't laid out for it. */
+  function edgeToEdge(on) {
+    var meta = document.querySelector('meta[name=viewport]');
+    meta.content = meta.content.replace(', viewport-fit=cover', '') + (on ? ', viewport-fit=cover' : '');
+  }
 
   function busy() { return !!document.querySelector('dialog[open]'); }
 
@@ -417,7 +450,7 @@
 
   function listen() {
     window.addEventListener('keydown', function (e) {
-      if (!running || busy() || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!running || busy() || upright.matches || e.ctrlKey || e.metaKey || e.altKey) return;
       if (KEYS[e.code]) { held[KEYS[e.code]] = true; e.preventDefault(); return; }
       if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') {
         if (e.code !== 'KeyE' && e.target.closest && e.target.closest('button, a')) return;
@@ -459,6 +492,8 @@
 
     act.addEventListener('click', interact);
     act.addEventListener('pointerup', function (e) { if (!e.isPrimary) interact(); });    // a second finger gets no click
+    root.querySelector('.game-turn button').hidden = !canTurn();
+    root.querySelector('.game-turn button').addEventListener('click', turn);
     root.querySelector('.talk-bye').addEventListener('click', function () { talk.close(); });
     root.querySelector('.game-exit').addEventListener('click', function () {
       history.replaceState(null, '', location.pathname + location.search);
@@ -524,10 +559,12 @@
     stepOn(ken, 0, dt);
 
     /* The camera stays close, half a tile behind at a full run. */
-    if (!view || calm) view = { x: player.x, y: player.y };
-    var ease = demo ? 0 : 1 - Math.exp(-dt * 13);
-    view.x += (player.x - view.x) * ease;
-    view.y += (player.y - view.y) * ease;
+    if (!demo) {
+      var to = frameOn(map, player.x, player.y, canvas.width / scale / T, canvas.height / scale / T), ease = 1 - Math.exp(-dt * 13);
+      if (!view || calm) view = to;
+      view.x += (to.x - view.x) * ease;
+      view.y += (to.y - view.y) * ease;
+    }
 
     prowl(dt);
     if (!calm) { crowd.forEach(function (w) { visit(w, dt); if (!demo) recycle(w, dt); }); flies.forEach(function (f) { drift(f, dt); }); }
@@ -572,11 +609,6 @@
        Visitors wake whatever they are looking at, too. */
     things.forEach(function (t) {
       if (t.slot) t.on += ((t === near ? 1 : seen[t.id] || t.watched ? 0.7 : 0) - t.on) * (calm ? 1 : Math.min(1, dt * 8));
-    });
-    /* Doors drop for whoever is coming and spike up again behind them. */
-    map.doors.forEach(function (d) {
-      var wanted = calm || Math.abs(player.x - d.x - 0.5) < 3.2 || crowd.some(function (w) { return w.kind !== 'ghost' && Math.abs(w.x - d.x - 0.5) < 1.9; }) ? 0 : 1;
-      d.up += (wanted - d.up) * Math.min(1, dt * 16);
     });
   }
 
@@ -833,20 +865,6 @@
     if (t === near) arrow(x + 24, y - 8 - bob);
   }
 
-  /* One tile of a raised door: a gold spike on a wooden block. */
-  function drawSpike(x, y, up) {
-    rect('#000', x, y + 15 - up, 16, up + 1);
-    rect('#5a3d17', x + 1, y + 16 - up, 14, up - 1); rect('#7a5522', x + 1, y + 16 - up, 14, 1);
-    if (up > 6) rect('#3a270f', x + 4, y + 20 - up, 8, up - 7);
-    ctx.drawImage(atlas, 0, 48, T, T, x, y - up, T, T);
-    for (var i = 0; i < up; i++) {
-      var half = Math.ceil((i + 1) * 7 / 11), top = y + 11 - up - up + i + 1;
-      rect('#000', x + 7 - half, top, half * 2 + 2, 1);
-      rect('#dba63f', x + 8 - half, top, half, 1); rect('#94651f', x + 8, top, half, 1);
-      if (i > 2) rect('#f7d47a', x + 8 - Math.ceil(half / 2), top, 1, 1);
-    }
-  }
-
   function drawPost(p, text, left) {
     var x = Math.round(p.x * T), y = Math.round(p.y * T);
     cast(x + 26, y - 1, 5);
@@ -863,7 +881,7 @@
   function draw() {
     var vw = canvas.width / scale, vh = canvas.height / scale, mw = map.w * T, mh = map.h * T;
     var snap = function (n) { return Math.round(n * scale) / scale; };
-    var cx = snap(view.x * T - vw / 2), cy = snap(view.y * T - 14 - vh / 2);
+    var cx = snap(view.x * T - vw / 2), cy = snap(view.y * T - vh / 2);
     var beat = calm ? 0 : clock, bob = beat * 2.5 % 1 > 0.5 ? 1 : 0;
 
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -908,10 +926,6 @@
         sprite(p.kind, x + a[2] / 2, y);
         if (p.kind === 'brazier') sprite('flame', x + 8, y - 9, Math.floor(beat * 8 + i) % 4);
       }]);
-    });
-    map.doors.forEach(function (d) {
-      var up = Math.round(d.up * 11);
-      if (up) DOOR.forEach(function (y) { layer.push([y + 0.98, function () { drawSpike(d.x * T, y * T, up); }]); });
     });
     map.posts.forEach(function (p, i) {
       layer.push([p.y, function () { drawPost(p, signs[i + 1].name, i === 0); }]);
@@ -994,7 +1008,7 @@
     frame = requestAnimationFrame(tick);
     var dt = Math.max(0.001, (now - last) / 1000);     // the first frame can be stamped before we started
     last = now;
-    if (!ground || busy()) return;           // a dialog covers the room; rest
+    if (!ground || busy() || upright.matches) return;           // something covers the room; rest
     advance(dt);
     draw();
   }
@@ -1026,9 +1040,9 @@
 
   function playHero(dt) {
     demo = true;
-    sizeTo(page.hero, 300);
+    sizeTo(page.hero, 320);
     var l = map.rooms[0];
-    room = 0; view = { x: l.x + l.w / 2, y: 9 };
+    room = 0; view = { x: l.x + l.w / 2, y: 8.75 };
     advance(dt);
     draw();
     demo = false;
@@ -1124,6 +1138,7 @@
       room = -1; view = null; dust = [];
       root.hidden = false;
       document.documentElement.classList.add('game-on');
+      edgeToEdge(true); turn();
       fit(); updateCount();
       screen.focus();
       last = performance.now();
@@ -1138,6 +1153,8 @@
       document.querySelectorAll('dialog[open]').forEach(function (d) { d.close(); });
       root.hidden = true;
       document.documentElement.classList.remove('game-on');
+      edgeToEdge(false);
+      if (document.fullscreenElement) document.exitFullscreen().catch(function () {});       // lets go of the rotation too
       var play = document.querySelector('.site-nav .nav-cta');
       if (play) play.focus({ preventScroll: true });
       if (page) window.Museum.live();            // the page picks up where it left off
@@ -1157,8 +1174,8 @@
         });
         watch.observe(hero); watch.observe(ledge);
         hero.closest('.hero').addEventListener('pointermove', function (e) {
-          var r = hero.getBoundingClientRect(), k = r.width / 300, l = map.rooms[0];
-          pointer = { x: l.x + l.w / 2 + (e.clientX - r.left - r.width / 2) / k / T, y: 8.1 + (e.clientY - r.top - r.height / 2) / k / T };
+          var r = hero.getBoundingClientRect(), k = r.width / 320, l = map.rooms[0];
+          pointer = { x: l.x + l.w / 2 + (e.clientX - r.left - r.width / 2) / k / T, y: 8.75 + (e.clientY - r.top - r.height / 2) / k / T };
         });
         hero.closest('.hero').addEventListener('pointerleave', function () { pointer = null; });
         ledge.addEventListener('pointermove', function (e) { page.mouse = { x: e.offsetX, over: true }; });

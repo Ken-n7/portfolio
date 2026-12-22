@@ -1,7 +1,7 @@
 // node tests/museum.test.js: every exhibit can be walked to, however many there are,
 // by you and by the visitors.
 const assert = require('assert');
-const { buildMap, isFree, REACH, buildNodes, nearestNode, findPath } = require('../game/game.js');
+const { buildMap, isFree, REACH, frameOn, buildNodes, nearestNode, findPath } = require('../game/game.js');
 
 for (const [main, side] of [[6, 7], [1, 1], [0, 3], [5, 12], [20, 2]]) {
   const map = buildMap(main, side);
@@ -26,6 +26,15 @@ for (const [main, side] of [[6, 7], [1, 1], [0, 3], [5, 12], [20, 2]]) {
     assert(spots.some(([x, y]) => Math.hypot(x - g.useX, y - g.useY) < REACH / 2), `can't reach ${JSON.stringify(g)}`);
   }
   for (const [x, y] of spots) assert(x > 0 && x < map.w && y > 2 && y < map.h - 1, 'walked out of the museum');
+
+  /* Wherever you stand, the screen is on you and shows no more dark than it has to. */
+  for (const [w, h] of [[26.7, 15], [30, 16.7], [31.6, 14.6], [20, 12]]) for (const [x, y] of spots) {
+    const c = frameOn(map, x, y, w, h);
+    assert(Math.abs(x - c.x) < w / 2 - 1 && y - c.y < h / 2 && c.y - y < h / 2 - 1.5, 'you walked off the screen');
+    if (w < map.w) assert(c.x - w / 2 >= -3 && c.x + w / 2 <= map.w + 3, 'too much dark at the side');
+    assert(c.y - h / 2 >= -1 && c.y + h / 2 <= map.h + 0.75, 'too much dark above or below');
+    if (h > 15.5) assert(c.y - h / 2 < 1 && c.y + h / 2 > 15.5, 'a wall is cut off');
+  }
 
   const nodes = buildNodes(map);
   const from = nearestNode(nodes, map.spawn.x, map.spawn.y);
