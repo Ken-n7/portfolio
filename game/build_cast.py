@@ -25,10 +25,10 @@ What a character may say besides pal, layers and eyes:
          The rig puts its bottom row on the floor, inks it and joins it to the body. End
          the body on row 30 to show both rows at rest. feet='' for none. Or a dict of
          grids for the poses in FEET, 'flat' and any of 'toe', 'nub', 'push'.
-  legs   for gait='gallop': ((x, grid), (x, grid)), the near back leg and the near
-         front leg, straight, x being the left column of each. Two or three pixels wide
-         and 4 to 6 rows. The rig bends them, adds the darker far pair, and draws them
-         only while moving, so paint sitting or standing legs into the idle body.
+  legs   for gait='trot': ((x, grid), (x, grid)), the near back paw and the near front
+         paw, x being the left column of each. A row of leg over two of paw, no more: long legs on a pet
+         look like a spider's. The rig slides them, adds the darker far pair, and draws
+         them only while moving, so paint sitting or standing legs into the idle body.
   frames instead of layers: 16 lists of layers, 8 idle then 8 moving, or a function
          (f, moving) returning one. They are placed exactly as given: no breathing, no
          feet, no gait. wave still works. Moving 7 is also the pose it stops in, and
@@ -61,7 +61,7 @@ BLACK = (0, 0, 0, 255)
 ORDER = ("player ken painting mummy frog robot girl ranger skeleton doctor cactus mushroom "
          "fox vampire astronaut dwarf witch moth cat slime ghost").split()
 HOW = dict(player="run", mummy="heavy", robot="heavy", dwarf="heavy", frog="hop", mushroom="hop", astronaut="hop",
-           fox="sneak", vampire="glide", witch="glide", skeleton="strut", doctor="strut", cactus="strut", cat="gallop")
+           fox="sneak", vampire="glide", witch="glide", skeleton="strut", doctor="strut", cactus="strut", cat="trot")
 
 LIFT = (0, 0, 0, 0, 1, 1, 1, 1)          # breathing: everything above the hem rises one pixel
 # The black stubs, never more than two rows of them under the hem: standing, reaching
@@ -96,11 +96,9 @@ GAITS = {
     # Chest out, knees high, a kick before each foot comes down.
     "strut": dict(up=(0, 0, 0, 1) * 2, grow=(-1, 0, 1, 1) * 2, rock=(0, -1, -2, -2) * 2,
                   near=((5, 0), (2, 0), (-1, 0), (-4, 0), (-5, 1), (-1, 3), (4, 3), (6, 2))),
-    # long: columns added in the middle of the back; arch: how far it humps; pitch: front end up, or back end up.
-    "gallop": dict(up=(0, 1, 2, 1, 0, 0, 1, 0), long=(0, 1, 2, 1, 0, -1, -2, -1), arch=(1, 0, 0, 0, 0, 1, 2, 2),
-                   pitch=(1, 1, 0, -1, -1, -1, 0, 0), nod=(0, 0, 0, 0, -1, 0, 0, 1),
-                   back=((0, 0), (-4, 0), (-6, 2), (-5, 3), (-2, 3), (2, 2), (5, 2), (4, 0)),
-                   front=((-2, 2), (2, 2), (6, 1), (5, 0), (0, 0), (-4, 0), (-4, 2), (-3, 3))),
+    # Four stubs in diagonal pairs with a little bounce between them. The body keeps its shape.
+    "trot": dict(up=(0, 0, 0, 1) * 2, nod=(0, -1, 0, 0) * 2,
+                 near=((3, 0), (0, 0), (-3, 0), (-3, 1), (-2, 1), (0, 2), (2, 1), (3, 1))),
 }
 
 
@@ -141,13 +139,8 @@ def pose(who, f, moving, shut=False, stop=False):
     if layers:
         layers, gait, grow = layers(f, moving) if callable(layers) else layers[f + 8 * moving], {}, 0
     now = lambda key: gait[key][f] if key in gait else 0
-    up, nod, rock, long, arch, pitch = map(now, ("up", "nod", "rock", "long", "arch", "pitch"))
+    up, nod, rock = map(now, ("up", "nod", "rock"))
     grow += now("grow")
-
-    def back(x):
-        """How the spine moves whatever sits at this column."""
-        hump = round(arch * max(0, 1 - ((x - MID) / 9) ** 2)) + max(0, pitch if x >= MID else -pitch)
-        return long // 2 - (long if x < MID else 0), up + hump
 
     cell, art, under = {}, {}, {}
     for layer in who["layers"] if layers is None else layers:
@@ -164,19 +157,15 @@ def pose(who, f, moving, shut=False, stop=False):
             if on == "still":
                 art[x, y] = c
             elif wave or on == "head":            # moves as one piece
-                dx, dy = back(at[0] + w / 2)
-                art[x + dx + (rock if on == "head" else round(rock / 2)), y - dy - grow - (nod if on == "head" else 0)] = c
+                art[x + (rock if on == "head" else round(rock / 2)), y - up - grow - (nod if on == "head" else 0)] = c
             elif y >= WAIST:
-                dx, dy = back(x)
                 ripple = "hem" in gait and math.sin(x * 0.8 + f * math.pi / 4) > 0.2
-                art[x + dx, y - dy + ripple] = c
+                art[x, y - up + ripple] = c
                 if ripple and y == WAIST:
-                    art[x + dx, y - dy] = c
-            elif not WAIST + grow <= y and not MID + long <= x < MID:
-                dx, dy = back(x)
-                for i in range(1 + (max(0, long) if x == MID - 1 else 0)):
-                    for j in range(1 + (max(0, grow) if y == WAIST - 1 else 0)):
-                        art[x + dx + i + round(rock / 2), y - dy - grow + j] = c
+                    art[x, y - up] = c
+            elif not WAIST + grow <= y:
+                for j in range(1 + (max(0, grow) if y == WAIST - 1 else 0)):
+                    art[x + round(rock / 2), y - up - grow + j] = c
     if shut:
         for x, y, w, h, c in who.get("eyes", ()):
             for i in range(w):
@@ -189,16 +178,12 @@ def pose(who, f, moving, shut=False, stop=False):
             art[x, y] = max(ring, key=ring.count)
 
     if "legs" in who:
-        for shade, late in ((0.62, 2), (1, 0)) if moving else ():
-            for (x, grid), track in zip(who["legs"], ("back", "front")):
-                dx, lift = now(track) or (0, 0)
+        for shade, over, late in ((0.62, 2, 4), (1, 0, 0)) if moving else ():
+            for n, (x, grid) in enumerate(who["legs"]):
+                dx, lift = gait["near"][(f + late + 4 * n) % 8] if gait else (0, 0)
                 px, w, h = pixels(pal, grid)
-                leg = {}
-                for (i, j), c in px.items():
-                    c = tuple(round(v * shade) for v in c[:3]) + (255,)
-                    for n in range(4 if j == 0 else 1):
-                        leg[x + i + back(x)[0] + late + round(dx * (j + 1) / h), FLOOR - 1 - h + j - n - lift] = c
-                ink(under, leg)
+                ink(under, {(x + i + over + dx, FLOOR - 1 - h + j - lift): tuple(round(v * shade) for v in c[:3]) + (255,)
+                            for (i, j), c in px.items()})
     elif not layers and who.get("feet") != "":
         shoes = who.get("feet", FEET)
         rest = 5 if stop else 4

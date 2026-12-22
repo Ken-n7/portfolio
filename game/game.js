@@ -173,7 +173,7 @@
   };
   /* Art pixels covered in one frame of each gait in build_cast.py. It is how far a
      planted foot moves back, so feet don't slide. */
-  var STRIDE = { run: 8.8, walk: 3, heavy: 2.5, sneak: 3.3, strut: 3, glide: 3, gallop: 4.5, waddle: 1.35 };
+  var STRIDE = { run: 8.8, walk: 3, heavy: 2.5, sneak: 3.3, strut: 3, glide: 3, trot: 3, waddle: 1.35 };
   /* How each body gets about. `pace` is tiles per second, `idle` milliseconds per
      frame of standing about, and `wide` half the shadow. A `hop` is a lap of `every`
      seconds, travelling only in the air. */
@@ -185,7 +185,7 @@
     fox: { gait: 'sneak', pace: 3.2, idle: 65 }, vampire: { gait: 'glide', pace: 2, idle: 90 }, witch: { gait: 'glide', pace: 2.1, idle: 85 },
     frog: { hop: { every: 0.56, high: 8 }, pace: 3, idle: 80 }, mushroom: { hop: { every: 0.5, high: 4 }, pace: 1.7, idle: 95 },
     astronaut: { hop: { every: 0.95, high: 7 }, pace: 1.8, idle: 110 }, slime: { hop: { every: 0.7, high: 6 }, pace: 2.2, idle: 90 },
-    ghost: { gait: 'glide', pace: 1.5, idle: 110, wide: 5, alpha: 0.82 }, cat: { gait: 'gallop', idle: 120 },
+    ghost: { gait: 'glide', pace: 1.5, idle: 110, wide: 5, alpha: 0.82 }, cat: { gait: 'trot', idle: 120 },
     goose: { gait: 'waddle', pace: 1.7, idle: 140 }
   };
   /* Everyone who might be in tonight. Only a handful are at any one time. */
@@ -309,7 +309,7 @@
     var waiting = 2, ready = function () { if (!--waiting) ground = paintGround(); };
     atlas = new Image(); people = new Image();
     atlas.onload = people.onload = ready;
-    atlas.src = 'game/atlas.webp?v=15'; people.src = 'game/cast.webp?v=5';
+    atlas.src = 'game/atlas.webp?v=15'; people.src = 'game/cast.webp?v=6';
     listen();
   }
 
@@ -1082,7 +1082,7 @@
     if (page.jump) {
       var j = page.jump, k = Math.min(1, (j.t += dt) / j.time), tx = r.left + r.width * 0.8;
       x = j.x + (tx - j.x) * k; y = j.y + (top - j.y) * k - Math.sin(k * Math.PI) * j.high;
-      c.dir = tx < j.x ? -1 : 1; c.moving = true; c.step = 1 + k * 3;      // push off, stretch, reach for the landing
+      c.dir = tx < j.x ? -1 : 1; c.moving = true; c.step = 3;      // all four paws off the floor
       if (k === 1) { page.jump = null; page.at = 0.8; page.goal = 0.8; c.wait = 1.5; }
     } else {
       var gap = (page.goal - page.at) * r.width;

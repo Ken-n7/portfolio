@@ -98,17 +98,21 @@ aabbbbb..........
 CAST = {
     # The hero's cat: a Siamese, all mask and blue eyes, who judges everybody.
     "cat": dict(
-        gait="gallop",
+        gait="trot",
         pal="a#2b1d1e m#4a332e n#6e4d40 b#9a8068 c#c9b38c d#e3d3ac E#5bb4e4 e#2f73ad",
         eyes=[(18, 25, 2, 1, "#4a332e"), (23, 25, 2, 1, "#4a332e"), (18, 26, 2, 1, "#000000"), (23, 26, 2, 1, "#000000")],
-        legs=((13, "cc\nmm\nmm\nmm"), (21, "cc\ncc\nmm\nmm")),
+        legs=((12, "ccc\nmnm\nmmm"), (18, "ccc\nmnm\nmmm")),
         layers=[
             # tail
-            dict(at=(7, 25), wave=(("bottom", "right"), 1, 1), run=((5, 23), """
-am.....
-mmnmmm.
-.mmnnnm
-...mmmm
+            dict(at=(7, 25), wave=(("bottom", "right"), 1, 1), run=((7, 18), """
+.mm..
+mnnm.
+ma.nm
+...nm
+..mnm
+..mnm
+..mnm
+...mn
 """), grid="""
 .mm..
 mnm..
@@ -119,13 +123,14 @@ mnm..
 ..mmm
 ...am
 """),
-            dict(at=(11, 26), run=((11, 24), """
-..bccccc......
-.bccccccccc...
-bccccccccccccc
-bcccccccccccc.
-bbcbbbbcccccc.
-.bb....bbccb..
+            dict(at=(11, 26), run=((10, 24), """
+..bcccccccccc..
+.bccccccccccccc
+bcccccccccccccc
+bccbccccccccccc
+bbcccbcccccddcc
+bbbccccccccddc.
+.bbbbbbccccccc.
 """), grid="""
 ....bccccccc..
 ...bcccccccc..
@@ -137,12 +142,12 @@ bbbcccccckccc.
 .bbmmmmmmkmmm.
 """),
             # ears: the far one flicks
-            dict(on="head", at=(16, 20), run=((19, 19), "m..\nmn.\nmnm"), grid="""
+            dict(on="head", at=(16, 20), run=((18, 19), "m..\nmn.\nmnm"), grid="""
 m..
 mn.
 mnm
 """),
-            dict(on="head", at=(23, 20), only="open", run=((26, 19), "..m\n.nm\nmnm"), grid="""
+            dict(on="head", at=(23, 20), only="open", run=((25, 19), "..m\n.nm\nmnm"), grid="""
 ..m
 .nm
 mnm
@@ -151,7 +156,7 @@ mnm
 .mm
 mnm
 """),
-            dict(on="head", at=(15, 22), run=((18, 21), """
+            dict(on="head", at=(15, 22), run=((17, 21), """
 .bcccccccc..
 bccccccccccc
 bccmcccmcccc

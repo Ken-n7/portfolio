@@ -3,7 +3,7 @@
 const assert = require('assert');
 const { buildMap, isFree, REACH, frameOn, buildNodes, nearestNode, findPath } = require('../game/game.js');
 
-for (const [main, side] of [[6, 7], [1, 1], [0, 3], [5, 12], [20, 2]]) {
+for (const [main, side] of [[8, 5], [1, 1], [0, 3], [5, 12], [20, 2]]) {
   const map = buildMap(main, side);
   const key = (x, y) => `${x},${y}`;
   const step = 0.25;
