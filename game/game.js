@@ -1,7 +1,7 @@
 /* Game mode: the builds as a walk-through museum. Plain canvas, no engine.
    Exhibits are read from the project cards on the page, so adding a card adds
    an exhibit and nothing here needs to change.
-   Art is drawn by build_atlas.py. */
+   Art is drawn by build_atlas.py, and the people by build_cast.py. */
 
 (function () {
   'use strict';
@@ -152,30 +152,31 @@
     gateShut: [0, 48, 16, 16], gateOpen: [16, 48, 16, 16], crate: [32, 48, 16, 24], brazier: [48, 48, 16, 24],
     flame: [64, 48, 12, 16], plant: [112, 48, 16, 24], statue: [128, 48, 16, 32], chest: [144, 48, 20, 16],
     skull: [164, 48, 16, 10], stand: [128, 128, 48, 40],
-    player: [0, 80, 28, 28], ken: [28, 80, 28, 28], painting: [56, 80, 28, 28], mummy: [84, 80, 28, 28], frog: [112, 80, 28, 28],
-    robot: [140, 80, 28, 28], catSit: [0, 108, 18, 18], catRun: [18, 108, 22, 16], goose: [40, 108, 18, 18],
-    slime: [58, 108, 24, 18], ghost: [130, 108, 18, 18],
-    girl: [0, 192, 28, 28], ranger: [28, 192, 28, 28], skeleton: [56, 192, 28, 28], doctor: [84, 192, 28, 28], cactus: [112, 192, 28, 28],
-    mushroom: [140, 192, 28, 28], fox: [168, 192, 28, 28], vampire: [196, 192, 28, 28], astronaut: [224, 192, 28, 28],
-    dwarf: [0, 220, 28, 28], witch: [28, 220, 28, 28], moth: [56, 220, 28, 28]
+    goose: [40, 108, 18, 18]
   };
-  /* How each body gets about. `pace` is tiles per second and `stride` scales the
-     step; walkers' feet are timed so they don't slide on the floor. `hop` means
-     it only travels in the air. */
+  var CAST = {           // mirrors build_cast.py: one row each, 8 cells idle, 8 moving, 2 blinking, 1 stopping
+    w: 40, h: 36, floor: 35,
+    order: ('player ken painting mummy frog robot girl ranger skeleton doctor cactus mushroom ' +
+            'fox vampire astronaut dwarf witch moth cat slime ghost').split(' '),
+    tall: [31, 32, 32, 32, 26, 32, 32, 30, 31, 33, 33, 34, 32, 33, 34, 27, 33, 34, 20, 18, 29]
+  };
+  /* Art pixels covered in one frame of each gait in build_cast.py. It is how far a
+     planted foot moves back, so feet don't slide. */
+  var STRIDE = { run: 8.8, walk: 3, heavy: 2.5, sneak: 4, strut: 3, glide: 3, gallop: 5.5, waddle: 1.35 };
+  /* How each body gets about. `pace` is tiles per second, `idle` milliseconds per
+     frame of standing about, and `wide` half the shadow. A `hop` is a lap of `every`
+     seconds, travelling only in the air. */
   var KIND = {
-    player: { stride: 1, rate: 2.5 }, ken: { stride: 0.7, pace: 2 }, painting: { stride: 0.65, pace: 2.3 },
-    mummy: { stride: 0.5, pace: 1.5 }, robot: { stride: 0.55, pace: 1.9 }, goose: { stride: 0.45, pace: 1.7 },
-    frog: { hop: { every: 0.56, from: 0.2, high: 9 }, pace: 3 }, slime: { hop: { every: 0.7, from: 0.25, high: 7 }, pace: 2.2 },
-    ghost: { pace: 1.5 }, cat: { pace: 2.8 }, moth: { stride: 0.7, pace: 2.3 }, girl: { stride: 0.8, pace: 2.8 }, ranger: { stride: 0.85, pace: 3 },
-    skeleton: { stride: 0.75, pace: 2.4 }, doctor: { stride: 0.6, pace: 1.8 }, cactus: { stride: 0.5, pace: 1.6 },
-    mushroom: { hop: { every: 0.5, from: 0.2, high: 4 }, pace: 1.7 }, fox: { stride: 0.85, pace: 3.2 }, vampire: { stride: 0.65, pace: 2 },
-    astronaut: { hop: { every: 0.95, from: 0.2, high: 8 }, pace: 1.8 }, dwarf: { stride: 0.5, pace: 1.8 }, witch: { stride: 0.6, pace: 2.1 }
+    player: { gait: 'run', idle: 55 }, ken: { gait: 'walk', idle: 80 }, painting: { gait: 'walk', pace: 2.3, idle: 85 },
+    mummy: { gait: 'heavy', pace: 1.5, idle: 105 }, robot: { gait: 'heavy', pace: 1.9, idle: 100 }, dwarf: { gait: 'heavy', pace: 1.8, idle: 100 },
+    girl: { gait: 'walk', pace: 2.8, idle: 60 }, ranger: { gait: 'walk', pace: 3, idle: 65 }, moth: { gait: 'walk', pace: 2.3, idle: 75 },
+    skeleton: { gait: 'strut', pace: 2.4, idle: 70 }, doctor: { gait: 'strut', pace: 1.8, idle: 95 }, cactus: { gait: 'strut', pace: 1.6, idle: 100 },
+    fox: { gait: 'sneak', pace: 3.2, idle: 65 }, vampire: { gait: 'glide', pace: 2, idle: 90 }, witch: { gait: 'glide', pace: 2.1, idle: 85 },
+    frog: { hop: { every: 0.56, high: 9 }, pace: 3, idle: 80 }, mushroom: { hop: { every: 0.5, high: 4 }, pace: 1.7, idle: 95 },
+    astronaut: { hop: { every: 0.95, high: 8 }, pace: 1.8, idle: 110 }, slime: { hop: { every: 0.7, high: 7 }, pace: 2.2, idle: 90, wide: 8 },
+    ghost: { gait: 'glide', pace: 1.5, idle: 110, wide: 5, alpha: 0.82 }, cat: { gait: 'gallop', idle: 120 },
+    goose: { gait: 'waddle', pace: 1.7, idle: 140 }
   };
-  Object.keys(KIND).forEach(function (n) { var k = KIND[n]; if (k.stride && !k.rate) k.rate = k.pace * T / (24 * k.stride); });
-  /* One run cycle in eight held frames, near foot first; the far foot is four
-     behind. Planted, a foot slides back under the body; in the air it swings
-     forward. The body is lowest as a foot lands and the head dips after it. */
-  var GAIT = { x: [7, 4, 1, -2, -5, -5, -1, 4], lift: [0, 0, 0, 0, 0, 2, 3, 2], bob: [0, -1, -2, -1], dip: [1, 0, 0, 0] };
   /* Everyone who might be in tonight. Only a handful are at any one time. */
   var POOL = [
     { kind: 'painting', name: 'Mags', lines: ['I got tired of hanging around.', 'That cat keeps judging me.'] },
@@ -199,38 +200,6 @@
     { kind: 'ghost', name: 'Ghost', pet: true, lines: ['Boo. Sorry. Force of habit.', 'I was here before the doors.'] }
   ];
   var PARTY = 7;
-  /* What the engine adds to a sprite: parts that swing, and eyes that shut.
-     Blinks are x, y, width, height and the lid's colour, in the sprite's cell. */
-  var LOOK = {
-    moth: { blink: [[12, 15, 3, 3, '#1a1328'], [18, 15, 3, 3, '#1a1328']], front: function (who, dy, lean) {
-      feeler(who, -2 + lean, -23 + dy, -1); feeler(who, 3 + lean, -23 + dy, 1);
-    } },
-    ken: { front: function (who, dy, lean) {             // a glint runs along the visor
-      var at = Math.floor(clock * 16) % 60;
-      if (at < 11) rect('#eaffff', at - 4 + lean, -15 + dy, 1, 3);
-    } },
-    painting: { blink: [[13, 16, 1, 2, '#f0c8a0'], [17, 16, 1, 2, '#f0c8a0']] },
-    mummy: { blink: [[18, 17, 4, 2, '#2a2030'], [11, 16, 4, 3, '#b8a27e']], behind: function (who, dy) {
-      streamer(who, [-7, -9 + dy], 8, '#eee2c2', '#b8a27e', 2, 2);
-    } },
-    frog: { blink: [[7, 9, 4, 4, '#62a83f'], [19, 9, 4, 4, '#62a83f']] },
-    robot: { blink: [[12, 14, 2, 2, '#15303b'], [18, 14, 2, 2, '#15303b']] },
-    player: { blink: [[12, 15, 2, 2, '#f3c7a0'], [19, 15, 2, 2, '#f3c7a0']] },
-    girl: { blink: [[12, 15, 2, 2, '#f7d0b0'], [19, 15, 2, 2, '#f7d0b0']], behind: function (who, dy) {
-      streamer(who, [-10, -15 + dy], 7, '#d8383f', '#96233a', 3, 1);
-    } },
-    ranger: { blink: [[12, 15, 2, 2, '#c07c4e'], [19, 15, 2, 2, '#c07c4e']] },
-    skeleton: { blink: [[12, 14, 1, 1, '#2a2030'], [20, 14, 1, 1, '#2a2030']] },
-    doctor: { blink: [[10, 14, 3, 2, '#d9c29a'], [16, 14, 2, 2, '#d9c29a']] },
-    cactus: { blink: [[10, 15, 2, 1, '#4f9e4a'], [17, 15, 2, 1, '#4f9e4a']] },
-    mushroom: { blink: [[9, 16, 1, 2, '#f0cfa4'], [17, 16, 1, 2, '#f0cfa4']] },
-    fox: { blink: [[9, 12, 2, 2, '#2a1d2b'], [17, 12, 2, 2, '#2a1d2b']], behind: function (who, dy) {
-      streamer(who, [-8, -6 + dy], 13, '#ee7f33', '#a84a28', 4, 3, '#fff4e0');
-    } },
-    vampire: { blink: [[13, 16, 1, 2, '#dfd3ea'], [19, 16, 1, 2, '#dfd3ea']] },
-    dwarf: { blink: [[11, 15, 1, 2, '#e8ac80'], [18, 15, 1, 2, '#e8ac80']] },
-    witch: { blink: [[18, 17, 1, 2, '#fadcc0']] }
-  };
   /* What goes in a thought bubble, 5x5. */
   var EMOTE = {
     love: ['#e8413c', '.#.#.#####.###...#..'], wow: ['#c77a22', '..#....#....#.......#..'],
@@ -243,9 +212,9 @@
                ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
 
   var root, canvas, ctx, screen, prompt, promptText, banner, bars, rooms, act, stick, knob, talk;
-  var atlas, map, ground, glow, ring, things, signs, halls;
-  var player, cat, glint, near, room, seen = {}, held = {}, joy = { id: null, x: 0, y: 0 };
-  var view = null, dust = [], puff = 0, rope = [], crowd = [], flies = [], nodes, speech = null, sayBox;
+  var atlas, people, map, ground, glow, ring, things, signs, halls;
+  var player, ken, cat, glint, near, room, seen = {}, held = {}, joy = { id: null, x: 0, y: 0 };
+  var view = null, dust = [], crowd = [], flies = [], nodes, speech = null, sayBox;
   var demo = false, pointer = null, page = null;       // the hero on the page is this same museum, playing itself
   var visited = {};
   var running = false, calm = false, frame = 0, last = 0, clock = 0, scale = 4, dpr = 1, bannerTimer = 0;
@@ -295,7 +264,7 @@
     signs = [{ name: 'Lobby', note: 'Talk to Ken, or pick a door' }].concat(halls);
     map = buildMap(halls[0].cards.length, halls[1].cards.length);
     things = [{ x: map.ken.x, y: map.ken.y + 0.6, label: 'Talk to Ken', verb: 'Talk',
-                id: 'ken', top: map.ken.y - 2.1, use: function () { seen.ken = true; talk.showModal(); } }];
+                id: 'ken', top: headOf(map.ken, 'ken'), use: function () { seen.ken = true; talk.showModal(); } }];
     halls.forEach(function (hall, h) {
       hall.cards.forEach(function (card, i) {
         var slot = map.slots[h][i], img = new Image();
@@ -311,6 +280,7 @@
 
     nodes = buildNodes(map);
     player = being('player', map.spawn.x, map.spawn.y);
+    ken = being('ken', map.ken.x, map.ken.y);
     cat = being('cat', player.x - 1.4, player.y + 0.2);
     for (var g = 0; g < PARTY; g++) crowd.push(being('goose', 0, 0));
     crowd.forEach(function (who) {
@@ -322,9 +292,10 @@
       flies.push({ x: r.x + Math.random() * r.w, y: r.y + Math.random() * r.h, a: Math.random() * 6.3, t: Math.random() * 9, home: r });
     }
     glow = makeGlow('255,170,70', 0.26); glint = makeGlow('200,255,110', 0.42); ring = makeRing();
-    atlas = new Image();
-    atlas.onload = function () { ground = paintGround(); };
-    atlas.src = 'game/atlas.png?v=12';
+    var waiting = 2, ready = function () { if (!--waiting) ground = paintGround(); };
+    atlas = new Image(); people = new Image();
+    atlas.onload = people.onload = ready;
+    atlas.src = 'game/atlas.png?v=14'; people.src = 'game/cast.png?v=3';
     listen();
   }
 
@@ -341,7 +312,7 @@
   }
 
   function being(kind, x, y) {
-    return { kind: kind, x: x, y: y, dir: 1, moving: false, step: Math.random() * 3, path: [], wait: 0, emote: null, emoteFor: 0, flow: 0, odd: Math.random() * 3 };
+    return { kind: kind, x: x, y: y, dir: 1, moving: false, step: Math.random() * 8, path: [], wait: 0, emote: null, emoteFor: 0, lid: 0, blink: Math.random() * 5 };
   }
 
   function makeGlow(rgb, strength) {
@@ -500,11 +471,17 @@
 
   /* ---- Update --------------------------------------------------------- */
 
-  function stepOn(who, moving, dt) {
-    if (who.moving !== moving) { who.moving = moving; who.step = 0; }
-    if (calm && !moving) { who.step = who.flow = 0; return; }
-    who.step += dt;
-    who.flow += ((moving ? 1 : 0) - who.flow) * Math.min(1, dt * 7);
+  /* Everyone's `step` counts frames of the sheet. `pace` is how fast they are going,
+     0 for standing. Setting off starts at the first pose; stopping holds the settling
+     one (below zero) for a frame and a half. */
+  function stepOn(who, pace, dt) {
+    var k = KIND[who.kind], was = who.step;
+    if (!pace && hopAt(who)) pace = 1;           // nobody stops in mid air
+    if (who.moving !== !!pace) { who.moving = !!pace; who.step = pace ? 0 : -1.5; }
+    who.step += dt * (!pace ? 1000 / k.idle : k.hop ? 8 / k.hop.every : pace * T / STRIDE[k.gait]);
+    /* The lids drop on the frames they are drawn for, so the hair doesn't jump. */
+    who.lid -= dt; who.blink -= dt;
+    if (who.blink < 0 && Math.floor(who.step / 4) !== Math.floor(was / 4)) { who.lid = 0.12; who.blink = 2 + Math.random() * 3; }
   }
 
   /* Move, sliding along whatever is in the way and round its corners. */
@@ -529,7 +506,7 @@
   function puffAt(x, y, dx) { if (!calm) dust.push({ x: x, y: y, dx: dx, age: 0 }); }
 
   function update(dt) {
-    if (demo) stroll(player, dt, 3.2);
+    if (demo) stroll(player, dt, 5);
     else {
       var dx = (held.right ? 1 : 0) - (held.left ? 1 : 0) + joy.x;
       var dy = (held.down ? 1 : 0) - (held.up ? 1 : 0) + joy.y;
@@ -538,13 +515,13 @@
       if (Math.abs(dx) > 0.05) player.dir = dx < 0 ? -1 : 1;
       if (d && !player.moving) puffAt(player.x - dx * 0.4, player.y, -dx);
       walk(dx, dy, dt);                  // no wind-up and no slide: you stop when you let go
-      stepOn(player, !!d, dt);
-      puff = d ? puff - dt : 0.2;
-      if (puff <= 0) { puff = 0.2;             // one for each foot that lands
-        puffAt(player.x - dx * 0.4, player.y - 0.05, -dx); }
+      var was = Math.floor(player.step), now;
+      stepOn(player, d ? SPEED : 0, dt);
+      now = Math.floor(player.step);
+      if (d && now !== was && now % 4 === 3) puffAt(player.x - dx * 0.4, player.y - 0.05, -dx);      // one for each foot that lands
     }
     dust = dust.filter(function (p) { return (p.age += dt) < 0.4; });
-    swing(dt);
+    stepOn(ken, 0, dt);
 
     /* The camera stays close, half a tile behind at a full run. */
     if (!view || calm) view = { x: player.x, y: player.y };
@@ -557,7 +534,7 @@
 
     var best = REACH, found = null;
     things.forEach(function (t) {
-      if (t.who) { t.label = t.who.name; t.x = t.who.x; t.y = t.who.y; t.top = t.y - 2.1; }
+      if (t.who) { t.label = t.who.name; t.x = t.who.x; t.y = t.who.y; t.top = headOf(t.who, t.who.kind); }
       /* Builds win over whoever happens to be standing at them. */
       var far = Math.hypot(t.x - player.x, t.y - player.y) + (t.who ? 0.5 : 0);
       if (far < best) { best = far; found = t; }
@@ -622,7 +599,7 @@
 
   function become(who, guest) {
     who.kind = guest.kind; who.name = guest.name; who.lines = guest.lines; who.said = 0;
-    who.path = []; who.looking = null; who.emoteFor = 0; who.away = 0; who.moving = false; who.step = Math.random() * 3;
+    who.path = []; who.looking = null; who.emoteFor = 0; who.away = 0; who.moving = false; who.step = Math.random() * 8;
   }
 
   /* Out of sight, out of memory: whoever has been left well behind goes home, and
@@ -650,10 +627,10 @@
     who.dir = player.x < who.x ? -1 : 1;
   }
 
-  /* Follow the path, if there is one. True while walking. */
+  /* Follow the path, if there is one. */
   function stroll(who, dt, pace) {
-    if (who.wait > 0) { who.wait -= dt; stepOn(who, false, dt); return false; }
-    if (!who.path.length) { choose(who); stepOn(who, false, dt); return false; }
+    if (who.wait > 0) { who.wait -= dt; stepOn(who, 0, dt); return; }
+    if (!who.path.length) { choose(who); stepOn(who, 0, dt); return; }
     var to = who.path[0], dx = to.x - who.x, dy = to.y - who.y, d = Math.hypot(dx, dy), go = pace * dt;
     if (d <= go) {
       who.x = to.x; who.y = to.y; who.path.shift();
@@ -662,8 +639,7 @@
       who.x += dx / d * go; who.y += dy / d * go;
       if (Math.abs(dx) > 0.05) who.dir = dx < 0 ? -1 : 1;
     }
-    stepOn(who, true, dt);
-    return true;
+    stepOn(who, pace || 1, dt);          // a hopper crouching to jump isn't going anywhere yet
   }
 
   /* Somewhere to go next: usually a build, now and then just a wander. */
@@ -688,7 +664,7 @@
 
   function visit(who, dt) {
     who.emoteFor -= dt;
-    stroll(who, dt, hopPace(who));
+    stroll(who, dt, paceOf(who));
   }
 
   /* The cat keeps up when you run and minds its own business when you don't. */
@@ -696,12 +672,17 @@
     var dx = player.x - cat.x, dy = player.y - cat.y, d = Math.hypot(dx, dy);
     cat.emoteFor -= dt;
     /* It gets out from under your feet. */
-    if (d < 1.1 && d > 0.01 && isFree(map, cat.x - dx / d * 0.1, cat.y - dy / d * 0.1)) { cat.x -= dx / d * 4 * dt; cat.y -= dy / d * 4 * dt; cat.path = []; cat.wait = Math.max(cat.wait, 0.5); }
+    if (d < 1.1 && d > 0.01 && isFree(map, cat.x - dx / d * 0.1, cat.y - dy / d * 0.1)) {
+      cat.x -= dx / d * 4 * dt; cat.y -= dy / d * 4 * dt; cat.path = []; cat.wait = Math.max(cat.wait, 0.5);
+      if (Math.abs(dx) > 0.1) cat.dir = dx < 0 ? 1 : -1;
+      stepOn(cat, 4, dt);
+      return;
+    }
     if (d > 1.6 && player.moving || d > 3.2) {
-      var go = Math.min(SPEED * 1.15, 2 + (d - 1.2) * 5) * dt;
+      var pace = Math.min(SPEED * 1.15, 2 + (d - 1.2) * 5), go = pace * dt;
       cat.x += dx / d * go; cat.y += dy / d * go; cat.path = []; cat.wait = 1 + Math.random() * 2;
       if (Math.abs(dx) > 0.1) cat.dir = dx < 0 ? -1 : 1;
-      stepOn(cat, true, dt);
+      stepOn(cat, pace, dt);
       return;
     }
     if (!calm && !cat.path.length && cat.wait <= 0) {
@@ -709,12 +690,12 @@
       if (isFree(map, x, y)) cat.path = [{ x: x, y: y }];
       if (Math.random() < 0.3) feel(cat, 'love');
     }
-    if (!cat.path.length) { cat.wait -= dt; stepOn(cat, false, dt); return; }
+    if (!cat.path.length) { cat.wait -= dt; stepOn(cat, 0, dt); return; }
     var to = cat.path[0], cx = to.x - cat.x, cy = to.y - cat.y, c = Math.hypot(cx, cy);
     if (c < 0.08) { cat.path = []; cat.wait = 1.5 + Math.random() * 4; return; }
-    cat.x += cx / c * Math.min(c, 2.4 * dt); cat.y += cy / c * Math.min(c, 2.4 * dt);
+    cat.x += cx / c * Math.min(c, 3.6 * dt); cat.y += cy / c * Math.min(c, 3.6 * dt);
     if (Math.abs(cx) > 0.05) cat.dir = cx < 0 ? -1 : 1;
-    stepOn(cat, true, dt);
+    stepOn(cat, 3.6, dt);
   }
 
   /* Fireflies wander, keep to their room, and scatter when someone runs through. */
@@ -725,29 +706,6 @@
     f.x += (Math.cos(f.a) * 0.6 + dx / d * shy) * dt;
     f.y += (Math.sin(f.a) * 0.45 + Math.sin(f.t * 2) * 0.2 + dy / d * shy) * dt;
     if (demo && pointer) { f.x += (pointer.x - f.x) * 0.35 * dt; f.y += (pointer.y - f.y) * 0.35 * dt; }
-  }
-
-  /* Your scarf is a short rope tied behind the collar, so it whips round when you turn. */
-  function swing(dt) {
-    var nx = player.x * T - player.dir * 4, ny = player.y * T - 11;
-    if (!rope.length || Math.hypot(rope[0].x - nx, rope[0].y - ny) > 40) {
-      rope = [];
-      for (var i = 0; i < 10; i++) rope.push({ x: nx - player.dir * i, y: ny + i * 0.6, px: nx - player.dir * i, py: ny + i * 0.6 });
-    }
-    rope.forEach(function (p, i) {
-      if (!i) { p.x = nx; p.y = ny; return; }
-      var vx = (p.x - p.px) * 0.86, vy = (p.y - p.py) * 0.86;
-      p.px = p.x; p.py = p.y;
-      p.x += vx + -player.dir * (player.moving ? 60 : 34) * dt * dt * 6;
-      var ripple = calm ? 0 : Math.sin(clock * (player.moving ? 17 : 4) - i * 0.8) * (player.moving ? 130 : 26);
-      p.y += vy + ((player.moving ? 46 : 80) + ripple) * dt * dt * 6;
-    });
-    for (var n = 0; n < 4; n++) for (var k = 1; k < rope.length; k++) {
-      var a = rope[k - 1], b = rope[k], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, off = (d - 1.7) / d;
-      if (k === 1) { b.x -= dx * off; b.y -= dy * off; }
-      else { a.x += dx * off / 2; a.y += dy * off / 2; b.x -= dx * off / 2; b.y -= dy * off / 2; }
-      b.y = Math.min(b.y, player.y * T - 1);
-    }
   }
 
   function updateCount() {
@@ -781,150 +739,56 @@
 
   function blob(x, y, w) { rect('rgba(6,5,12,0.4)', x - w, y - 1, w * 2, 2); rect('rgba(6,5,12,0.4)', x - w + 2, y - 2, w * 2 - 4, 4); }
 
-  /* A ribbon through a list of points, `from` pixels thick growing to `to`: ink
-     first, then colour with a dark lower edge. */
-  function ribbon(points, color, dark, from, to) {
-    var cells = [];
-    for (var i = 1; i < points.length; i++) for (var k = 0; k < 1; k += 0.34) {
-      cells.push([Math.round(points[i - 1][0] + (points[i][0] - points[i - 1][0]) * k), Math.round(points[i - 1][1] + (points[i][1] - points[i - 1][1]) * k), Math.round(from + (to - from) * i / (points.length - 1))]);
-    }
-    cells.forEach(function (c) { rect('#000', c[0] - 1, c[1] - 1, 4, c[2] + 2); });
-    cells.forEach(function (c) { rect(dark, c[0], c[1], 2, c[2]); });
-    cells.forEach(function (c) { rect(color, c[0], c[1], 2, Math.max(1, c[2] - 1)); });
-  }
-
-  /* Where a hopper is in its jump: 0 on the ground, up to 1 at the top. */
+  /* Where a hopper is in its jump: 0 on the ground, up to 1 at the top. Frames 2 to 6
+     of its lap are the ones drawn in the air. */
   function hopAt(who) {
-    var h = KIND[who.kind].hop, t = who.step % h.every;
-    return who.moving && t > h.from ? Math.sin((t - h.from) / (h.every - h.from) * Math.PI) : 0;
+    var f = who.step % 8;
+    return KIND[who.kind].hop && who.moving && f >= 2 && f < 7 ? Math.sin((f - 2) / 5 * Math.PI) + 0.001 : 0;
   }
 
-  /* How fast a hopper is going right now: all of its travel is in the air. */
-  function hopPace(who) {
+  /* How fast someone is going right now: a hopper does all its travelling in the air. */
+  function paceOf(who) {
     var k = KIND[who.kind];
-    if (!k.hop) return k.pace;
-    return who.step % k.hop.every > k.hop.from ? k.pace * k.hop.every / (k.hop.every - k.hop.from) : 0;
+    return !k.hop ? k.pace : hopAt(who) ? k.pace * 8 / 5 : 0;
   }
 
-  /* A cloth end that hangs when still and streams out behind on the move. */
-  function streamer(who, at, n, color, dark, from, to, tip) {
-    var out = who.flow || 0, points = [];
-    for (var i = 0; i < n; i++) {
-      var wave = Math.sin(clock * (4 + out * 9) - i * 0.7) * (0.3 + out) * (i / n) * 1.6;
-      points.push([at[0] - i * (0.35 + out * 1.1), at[1] + i * (1.1 - out * 0.8) + wave]);
-    }
-    ribbon(points, color, dark, from, to);
-    if (tip) points.slice(-3).forEach(function (p) { rect(tip, Math.round(p[0]), Math.round(p[1]), 2, 2); });
-  }
+  function tall(kind) { return CAST.tall[CAST.order.indexOf(kind)] || 20; }      // or it's the duck
 
-  /* Anyone with a head and shoulders. Drawn facing right in a frame that flips.
-     Head and body are one sprite, cut at the neck so they can move apart. */
+  /* The same, wherever they are in a hop. */
+  function crown(who) { var hop = KIND[who.kind].hop; return tall(who.kind) + (hop ? Math.round(hopAt(who) * hop.high) : 0); }
+
+  /* Just clear of the top of someone's head, in tiles. */
+  function headOf(at, kind) { return at.y - (tall(kind) + 2) / T; }
+
+  /* Anyone in cast.png. They all face right in there; the frame flips. */
   function figure(who, x, y) {
-    var k = KIND[who.kind], a = ATLAS[who.kind], look = LOOK[who.kind] || {}, run = who.moving, up = 0, dip = 0, lean = 0, feet;
-    blob(x, y, 7);
-    ctx.save(); ctx.translate(x, y); ctx.scale(who.dir, 1);
-    if (k.hop) {
-      var air = hopAt(who), t = who.step % k.hop.every;
-      up = -Math.round(air * k.hop.high);
-      dip = run && t < k.hop.from ? (t < 0.07 || t > 0.12 ? 2 : 1) : 0;       // land, then crouch for the next one
-      feet = air ? [[-6, 0], [-2, 1]] : [[-4, 0], [4, 0]];                     // legs trail in the air
-      feet.forEach(function (f) { foot(f[0], -up - (air ? 2 : 0) + f[1]); });
-      if (!run) up = who.step % 1 > 0.5 ? -1 : 0;
-    } else {
-      var f = run ? Math.floor(who.step * k.rate * 8) % 8 : 0;
-      (run ? [(f + 4) % 8, f] : [-1, -2]).forEach(function (n) {
-        if (n < 0) foot(n < -1 ? 4 : -4, 0);
-        else foot(Math.round(GAIT.x[n] * k.stride), Math.round(GAIT.lift[n] * Math.min(1, k.stride + 0.3)));
-      });
-      if (run) { up = GAIT.bob[f % 4]; dip = GAIT.dip[f % 4]; lean = 1; }
-      else up = who.step % 0.9 > 0.45 ? -1 : 0;
-    }
-    if (look.behind) look.behind(who, up);
-    var top = -2 - a[3] + up, neck = a[3] - 6;
-    ctx.drawImage(atlas, a[0], a[1] + neck, a[2], 6, -a[2] / 2, top + neck, a[2], 6);
-    ctx.drawImage(atlas, a[0], a[1], a[2], neck, -a[2] / 2 + lean, top + dip, a[2], neck);
-    if (look.blink && (who.step + who.odd) % 3.3 > 3.18) look.blink.forEach(function (b) { rect(b[4], b[0] - a[2] / 2 + lean, b[1] + top + dip, b[2], b[3]); });
-    if (look.front) look.front(who, up + dip, lean);
+    var k = KIND[who.kind], n = Math.floor(who.step), air = hopAt(who);
+    var cell = who.moving ? 8 + n % 8 : calm ? 0 : n < 0 ? 18 : who.lid > 0 ? (n % 8 < 4 ? 16 : 17) : n % 8;
+    if (who !== (page && page.cat)) blob(x, y, (k.wide || 7) - (air > 0.3 ? 2 : 0));
+    ctx.save(); ctx.translate(x, y); ctx.scale(who.dir, 1); ctx.globalAlpha = k.alpha || 1;
+    ctx.drawImage(people, cell * CAST.w, CAST.order.indexOf(who.kind) * CAST.h, CAST.w, CAST.h,
+      -CAST.w / 2, -CAST.floor - (air ? Math.round(air * k.hop.high) : 0), CAST.w, CAST.h);
     ctx.restore();
   }
 
-  /* One of a moth's antennae: a thin feathered curl that opens outward (`out` is
-     1 for forward, -1 for back), sweeps back as you run and never quite rests. */
-  function feeler(who, x, y, out) {
-    var points = [], t = calm ? 0 : clock;
-    for (var i = 0; i < 8; i++) {
-      points.push([Math.round(x), Math.round(y)]);
-      var a = Math.PI / 2 - out * (0.35 + i * 0.2) + who.flow * (out > 0 ? 0.5 : 0.25) + Math.sin(t * (3 + who.flow * 10) - i * 0.5) * (0.08 + who.flow * 0.1);
-      x += Math.cos(a) * 1.15; y -= Math.sin(a) * 1.15;
-    }
-    points.forEach(function (p, i) { rect('#000', p[0] - 1, p[1] - 1, 3, i > 1 && i < 7 ? 4 : 3); });
-    points.forEach(function (p, i) {
-      if (i > 1 && i < 7) rect('#b07a42', p[0], p[1] + 1, 1, 1);      // the feathery side
-      rect('#f7e6b8', p[0], p[1], 1, 1);
-    });
-  }
-
-  /* A black stub: three wide at the ankle, with a toe where it lands. */
-  function foot(x, lift) { rect('#000', x - 1, -4 - lift, 3, 3); rect('#000', x - 1, -1 - lift, lift ? 2 : 4, 1); }
-
   /* The duck: short quick steps, a waddle, and a head that leads each one. */
   function drawDuck(who, x, y) {
-    var k = KIND.goose, a = ATLAS.goose, run = who.moving, f = run ? Math.floor(who.step * k.rate * 8) % 8 : 0;
+    var a = ATLAS.goose, run = who.moving, rest = calm ? 0 : who.step, f = run ? Math.floor(who.step) % 8 : 0;
     blob(x, y, 6);
     ctx.save(); ctx.translate(x, y); ctx.scale(who.dir, 1);
     (run ? [(f + 4) % 8, f] : [-1, -2]).forEach(function (n) {
-      var fx = n < 0 ? (n < -1 ? 2 : -2) : Math.round(GAIT.x[n] * k.stride), lift = n < 0 ? 0 : Math.round(GAIT.lift[n] * 0.7), web = lift ? 2 : 3;
+      var fx = n < 0 ? (n < -1 ? 2 : -2) : [3, 2, 0, -1, -2, -2, 0, 2][n], lift = n < 0 ? 0 : [0, 0, 0, 0, 0, 1, 2, 1][n], web = lift ? 2 : 3;
       rect('#000', fx - 1, -5 - lift, 3, 4); rect('#000', fx - 1, -2 - lift, web + 2, 2);
       rect('#cf6a1c', fx, -5 - lift, 1, 4); rect('#e89a2c', fx, -1 - lift, web, 1);        // a shin and a webbed foot
     });
-    var sway = run ? [0, 1, 1, 0, 0, -1, -1, 0][f] : 0, thrust = run ? [2, 1, 0, 0, 2, 1, 0, 0][f] : who.step % 2.4 > 2.1 ? 1 : 0;
-    var up = run ? [0, -1, -1, 0][f % 4] : who.step % 1.1 > 0.55 ? -1 : 0, top = -2 - a[3] + up, split = 11;
+    var sway = run ? [0, 1, 1, 0, 0, -1, -1, 0][f] : 0, thrust = run ? [2, 1, 0, 0, 2, 1, 0, 0][f] : rest % 17 > 15 ? 1 : 0;
+    var up = run ? [0, -1, -1, 0][f % 4] : rest % 8 > 4 ? -1 : 0, top = -2 - a[3] + up, split = 11;
     ctx.drawImage(atlas, a[0], a[1] + split, a[2], a[3] - split, -a[2] / 2, top + split, a[2], a[3] - split);
     ctx.drawImage(atlas, a[0], a[1], a[2], split, -a[2] / 2 + thrust, top + (sway < 0 ? 1 : 0), a[2], split);
     ctx.restore();
   }
 
-  function drawCat(who, x, y) {
-    var run = who.moving, t = who.step, f = run ? Math.floor(t * 2.6 * 8) % 8 : 0, tail = [];
-    var hop = run ? [0, 0, -1, -2, -2, -1, 0, 0][f] : 0;
-    if (who !== (page && page.cat)) blob(x, y, 7);
-    ctx.save(); ctx.translate(x, y); ctx.scale(who.dir, 1);
-    for (var i = 0; i < 8; i++) {
-      var bend = run ? 2.8 + Math.sin(t * 16 - i * 0.6) * 0.35 : 2.5 + Math.sin(t * 2.6 - i * 0.35) * 0.9 + i * 0.12, prev = tail[i - 1];
-      tail.push(i ? [prev[0] + Math.cos(bend) * 1.5, prev[1] - Math.abs(Math.sin(bend)) * 1.5] : [run ? -8 : -4, (run ? -7 : -3) + hop]);
-    }
-    ribbon(tail, '#5f4038', '#38242a', 2, 1);
-    /* A gallop: front and back pairs reach apart, then gather underneath. */
-    if (run) [[6, 1], [3, 1], [-3, -1], [-6, -1]].forEach(function (leg, i) {
-      var reach = [3, 3, 1, -1, -3, -2, 0, 2][(f + i % 2) % 8] * leg[1], lift = leg[1] > 0 ? (f > 4 ? 2 : 0) : (f > 1 && f < 5 ? 2 : 0);
-      rect('#000', leg[0] + reach - 1, -5 + hop, 4, 5 - hop - lift); rect('#5f4038', leg[0] + reach, -5 + hop, 2, 4 - hop - lift);
-    });
-    sprite(run ? 'catRun' : 'catSit', 0, run ? -2 + hop : 1);
-    if (!run && t % 3.4 > 3.22) [-3, 3].forEach(function (ex) { rect('#d9c6a4', ex, -9, 2, 1); rect('#5f4038', ex, -8, 2, 1); });   // a slow blink
-    ctx.restore();
-  }
-
-  function drawSlime(who, x, y) {
-    var t = who.step % KIND.slime.hop.every, air = hopAt(who), n = 0;
-    /* Squash as it lands and again before it goes, long on the way up. */
-    if (!who.moving) n = who.step % 1.4 > 0.7 ? 1 : 0;
-    else if (air) n = t < 0.5 ? 2 : 0;
-    else n = t < 0.1 || t > 0.17 ? 1 : 0;
-    blob(x, y, air > 0.3 ? 5 : 8);
-    ctx.save(); ctx.translate(x, y); ctx.scale(who.dir, 1);
-    sprite('slime', 0, 1 - Math.round(air * KIND.slime.hop.high), n);
-    ctx.restore();
-  }
-
-  function drawGhost(who, x, y) {
-    var up = 5 + Math.round(Math.sin(clock * 2.2) * 2);
-    blob(x, y, 5);
-    ctx.save(); ctx.translate(x, y); ctx.scale(who.dir, 1); ctx.globalAlpha = 0.82;
-    sprite('ghost', 0, -up, Math.floor(clock * 4) % 2);
-    ctx.restore();
-  }
-
-  function drawAny(who, x, y) { ({ slime: drawSlime, ghost: drawGhost, cat: drawCat, goose: drawDuck }[who.kind] || figure)(who, x, y); }
+  function drawAny(who, x, y) { (who.kind === 'goose' ? drawDuck : figure)(who, x, y); }
 
   /* What they think of it. */
   function bubble(kind, x, y) {
@@ -1054,28 +918,32 @@
     });
     layer.push([map.ken.y, function () {
       var kx = Math.round(map.ken.x * T), ky = Math.round(map.ken.y * T);
-      figure({ kind: 'ken', dir: player.x < map.ken.x ? -1 : 1, moving: false, step: beat, odd: 0, flow: 0 }, kx, ky);
-      if (near === things[0]) arrow(kx, ky - 34 - bob);
-      else if (seen.ken && beat % 9 < 1.8) bubble('tune', kx + 12, ky - 27);
-      else if (!seen.ken) { rect(INK, kx - 2, ky - 36 - bob, 5, 10); rect('#ffd75e', kx - 1, ky - 35 - bob, 3, 5); rect('#ffd75e', kx - 1, ky - 29 - bob, 3, 2); }
+      ken.dir = player.x < ken.x ? -1 : 1;
+      figure(ken, kx, ky);
+      if (near === things[0]) arrow(kx, ky - tall('ken') - 6 - bob);
+      else if (seen.ken && beat % 9 < 1.8) bubble('tune', kx + 12, ky - tall('ken') + 3);
+      else if (!seen.ken) { ky -= tall('ken') + bob; rect(INK, kx - 2, ky - 11, 5, 10); rect('#ffd75e', kx - 1, ky - 10, 3, 5); rect('#ffd75e', kx - 1, ky - 4, 3, 2); }
     }]);
     /* The cat never stands in front of you. */
     var close = Math.hypot(cat.x - player.x, cat.y - player.y) < 1.2;
-    layer.push([close ? Math.min(cat.y, player.y - 0.01) : cat.y, function () { drawCat(cat, snap(cat.x * T), snap(cat.y * T)); }]);
+    layer.push([close ? Math.min(cat.y, player.y - 0.01) : cat.y, function () {
+      var x = snap(cat.x * T), y = snap(cat.y * T);
+      figure(cat, x, y);
+      if (cat.emoteFor > 0) bubble(cat.emote, Math.round(x), Math.round(y) - tall('cat'));
+    }]);
     crowd.forEach(function (w) {
       if (Math.abs(w.x * T - cx - vw / 2) > vw / 2 + 24) return;
       layer.push([w.y, function () {
         var x = snap(w.x * T), y = snap(w.y * T);
         drawAny(w, x, y);
-        if (near && near.who === w) arrow(Math.round(x), Math.round(y) - 35 - bob);
-        else if (w.emoteFor > 0) bubble(w.emote, Math.round(x), Math.round(y) - (w.kind === 'slime' || w.kind === 'goose' ? 20 : 30));
+        if (near && near.who === w) arrow(Math.round(x), Math.round(y) - crown(w) - 6 - bob);
+        else if (w.emoteFor > 0) bubble(w.emote, Math.round(x), Math.round(y) - crown(w));
       }]);
     });
     layer.push([player.y, function () {
       var x = snap(player.x * T), y = snap(player.y * T);
       if (!demo) ctx.drawImage(ring, x - 12, y - 4);
       figure(player, x, y);
-      ribbon(rope.map(function (p) { return [p.x, p.y]; }), '#d8383f', '#96233a', 3, 4);
     }]);
     layer.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (l) { l[1](); });
 
@@ -1100,7 +968,7 @@
     if (demo) return;
 
     if (speech) {
-      var sx = (speech.who.x * T - cx) * scale / dpr, sy = (speech.who.y * T - 34 - cy) * scale / dpr, w = sayBox.offsetWidth / 2 + 8;
+      var sx = (speech.who.x * T - cx) * scale / dpr, sy = (speech.who.y * T - tall(speech.who.kind) - 4 - cy) * scale / dpr, w = sayBox.offsetWidth / 2 + 8;
       sayBox.style.transform = 'translate(' + Math.round(Math.max(w, Math.min(root.clientWidth - w, sx))) + 'px,' + Math.round(Math.max(60, sy)) + 'px) translate(-50%,-100%)';
     }
     prompt.classList.toggle('is-off', !!speech);
@@ -1149,7 +1017,7 @@
   function sizeTo(el, artWidth) {
     dpr = Math.min(window.devicePixelRatio || 1, 3);
     var w = Math.round(el.clientWidth * dpr), h = Math.round(el.clientHeight * dpr);
-    scale = Math.max(1, artWidth ? Math.ceil(w / artWidth) : Math.round(2 * dpr));
+    scale = Math.max(1, artWidth ? Math.ceil(w / artWidth) : Math.floor(2 * dpr + 0.2));
     /* A fixed view is drawn at the next whole size up and shrunk to fit. */
     if (artWidth) { h = Math.round(h / w * artWidth * scale); w = artWidth * scale; }
     if (el.width !== w || el.height !== h) { el.width = w; el.height = h; }
@@ -1169,7 +1037,7 @@
 
   function playLedge(dt) {
     sizeTo(page.ledge);
-    var w = canvas.width / scale, h = canvas.height / scale, mouse = page.mouse && page.mouse.over ? page.mouse.x / 2 : -99;
+    var w = canvas.width / scale, h = canvas.height / scale, mouse = page.mouse && page.mouse.over ? page.mouse.x * dpr / scale : -99;
     if (!page.walkers) page.walkers = POOL.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 5).map(function (c, i) {
       var b = being(c.kind, w * (i + 0.4) / 5, 0); b.dir = i % 2 ? -1 : 1; b.wait = i % 3 ? 0 : 1; return b;
     });
@@ -1179,18 +1047,18 @@
     page.walkers.forEach(function (b) {
       b.emoteFor -= dt;
       if (Math.abs(b.x - mouse) < 14 && b.wait <= 0) { b.wait = 1.6; b.dir = mouse < b.x ? -1 : 1; feel(b, 'wow'); }
-      if (b.wait > 0) { b.wait -= dt; stepOn(b, false, dt); }
+      if (b.wait > 0) { b.wait -= dt; stepOn(b, 0, dt); }
       else {
-        b.x += b.dir * hopPace(b) * 13 * dt;
-        stepOn(b, true, dt);
+        b.x += b.dir * paceOf(b) * T * dt;
+        stepOn(b, paceOf(b) || 1, dt);
         if (Math.random() < dt * 0.12) { b.wait = 1 + Math.random() * 3; if (Math.random() < 0.5) feel(b, pick(['love', 'hm', 'tune'])); }
         else if (Math.random() < dt * 0.05) b.dir *= -1;
         /* Off one end, and somebody else comes back. */
-        if (b.x < -16 || b.x > w + 16) { b.kind = pick(POOL).kind; b.dir = b.x < 0 ? 1 : -1; b.x = b.x < 0 ? -15 : w + 15; }
+        if (b.x < -21 || b.x > w + 21) { b.kind = pick(POOL.filter(function (c) { return !page.walkers.some(function (o) { return o.kind === c.kind; }); })).kind; b.dir = b.x < 0 ? 1 : -1; b.x = b.x < 0 ? -20 : w + 20; }
       }
       var x = Math.round(b.x * scale) / scale;
       drawAny(b, x, h - 1);
-      if (b.emoteFor > 0) bubble(b.emote, Math.round(x), h - (b.kind === 'slime' || b.kind === 'goose' ? 20 : 30));
+      if (b.emoteFor > 0) bubble(b.emote, Math.round(x), Math.max(11, h - crown(b)));
     });
   }
 
@@ -1212,15 +1080,15 @@
     if (page.jump) {
       var j = page.jump, k = Math.min(1, (j.t += dt) / j.time), tx = r.left + r.width * 0.8;
       x = j.x + (tx - j.x) * k; y = j.y + (top - j.y) * k - Math.sin(k * Math.PI) * j.high;
-      c.dir = tx < j.x ? -1 : 1; stepOn(c, true, dt); c.step = 0.18;
+      c.dir = tx < j.x ? -1 : 1; c.moving = true; c.step = 1 + k * 3;      // push off, stretch, reach for the landing
       if (k === 1) { page.jump = null; page.at = 0.8; page.goal = 0.8; c.wait = 1.5; }
     } else {
       var gap = (page.goal - page.at) * r.width;
       if (Math.abs(gap) > 2) {
-        page.at += Math.sign(gap) * Math.min(Math.abs(gap), 70 * dt) / r.width;
-        c.dir = gap < 0 ? -1 : 1; stepOn(c, true, dt);
+        page.at += Math.sign(gap) * Math.min(Math.abs(gap), 110 * dt) / r.width;
+        c.dir = gap < 0 ? -1 : 1; stepOn(c, 55 / T, dt);
       } else {
-        stepOn(c, false, dt);
+        stepOn(c, 0, dt);
         if ((c.wait -= dt) < 0) { page.goal = 0.12 + Math.random() * 0.76; c.wait = 2.5 + Math.random() * 5; }
       }
       x = r.left + page.at * r.width; y = top;
@@ -1231,7 +1099,7 @@
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, 60, 60);
-    drawCat(c, canvas.width / scale / 2, 32);
+    figure(c, canvas.width / scale / 2, canvas.height / scale - 3);
   }
 
   function leap(card) {
@@ -1253,7 +1121,7 @@
       cat.x = player.x - 1.4; cat.y = player.y + 0.2; cat.path = [];
       gather();
       things.forEach(function (t) { if (t.load) { t.load(); t.load = null; } });
-      room = -1; view = null; dust = []; rope = [];
+      room = -1; view = null; dust = [];
       root.hidden = false;
       document.documentElement.classList.add('game-on');
       fit(); updateCount();

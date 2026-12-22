@@ -9,7 +9,7 @@
   --ink: #0B0A10;
   --outline: 2px 0 var(--ink), -2px 0 var(--ink), 0 2px var(--ink), 0 -2px var(--ink),
     2px 2px var(--ink), -2px 2px var(--ink), 2px -2px var(--ink), -2px -2px var(--ink);
-  --atlas: url('atlas.png?v=12');
+  --atlas: url('atlas.png?v=14');
   position: fixed;
   inset: 0;
   z-index: 60;
@@ -205,11 +205,15 @@
 }
 .game-talk[open] { display: flex; gap: var(--space-md); }
 .game-talk::backdrop { background: rgb(5 4 9 / 0.55); }
+/* Ken's first cell in cast.png: a 24 pixel square with its corner at --x, --y, blown up --z times. */
 .talk-face {
+  --x: 8;
+  --y: 4;
+  --z: 4px;
   flex: none;
-  width: 96px;
-  height: 96px;
-  background: #2F333E var(--atlas) 0 -672px / 1024px 1024px;
+  width: calc(24 * var(--z));
+  height: calc(24 * var(--z));
+  background: #2F333E url('cast.png?v=3') calc(var(--x) * var(--z) * -1) calc((36 + var(--y)) * var(--z) * -1) / calc(760 * var(--z)) auto no-repeat;
   box-shadow: 0 0 0 2px var(--ink);
   image-rendering: pixelated;
 }
@@ -219,5 +223,5 @@
 .talk-links .btn { padding-inline: var(--space-2xs); font-size: min(var(--text-sm), 3.3vw); }
 @media (max-width: 34rem) {
   .game-talk[open] { gap: var(--space-sm); padding: var(--space-sm); }
-  .talk-face { width: 48px; height: 48px; background-size: 512px 512px; background-position-y: -336px; }
+  .talk-face { --z: 2px; }
 }

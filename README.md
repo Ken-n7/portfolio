@@ -19,7 +19,7 @@ By Attribution 4.0 License. The credit is also embedded in each MP4's metadata.
 
 ## Art, fonts and maps
 
-- Museum art: drawn for this site by `game/build_atlas.py`, in a style inspired by Soul Knight (ChillyRoom).
+- Museum art: drawn for this site by `game/build_atlas.py` and `game/build_cast.py`, in a style inspired by Soul Knight (ChillyRoom).
 - Birds on the BirdLens cover: [Ninja Adventure](https://pixel-boy.itch.io/ninja-adventure-asset-pack)
   by Pixel-boy and AAA (CC0).
 - Headings: [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans) (OFL), subset, with a wider gap in the
