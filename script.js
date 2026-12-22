@@ -408,7 +408,7 @@
     if (window.Museum) { window.Museum.start(reduced); return; }
     if (gameScript) return;                    // already on its way
     gameScript = document.createElement('script');
-    gameScript.src = 'game/game.js?v=10';
+    gameScript.src = 'game/game.js?v=12';
     gameScript.onload = syncMode;
     gameScript.onerror = function () {         // offline: stay on the site, allow a retry
       gameScript.remove();

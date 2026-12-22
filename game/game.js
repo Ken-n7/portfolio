@@ -48,11 +48,13 @@
     var slots = [mainCount, sideCount].map(function (count, side) {
       var room = rooms[side + 1], list = [];
       for (var i = 0; i < count; i++) {
-        var x = room.x + 1.5 + (i % cols[side]) * 5, y = room.y + (i < cols[side] ? 0.5 : 6.7);
+        var short = i < cols[side] ? 0 : (cols[side] * 2 - count) * 2.5;   // centre a second row that isn't full
+        var x = room.x + 1.5 + short + (i % cols[side]) * 5, y = room.y + (i < cols[side] ? 0.5 : 6.7);
         list.push({ x: x, y: y, useX: x + 1.5, useY: y + 3.4 });
         blocks.push({ x: x, y: y + 1.5, w: 3, h: 1 });
       }
-      for (var c = 0; c < cols[side]; c++) props.push({ kind: 'brazier', x: room.x + 5 + c * 5, y: room.y + 2.4 });
+      /* One fire in each far corner. The builds are the light in here. */
+      [0.1, room.w - 1.1].forEach(function (x) { props.push({ kind: 'brazier', x: room.x + x, y: room.y + 2.4 }); });
       return list;
     });
 
@@ -62,9 +64,8 @@
       { kind: 'brazier', x: lobby.x + 2.1, y: 12.4 }, { kind: 'brazier', x: end - 3.1, y: 12.4 },
       { kind: 'statue', x: lobby.x + 0.2, y: 11.6 }, { kind: 'statue', x: end - 1.2, y: 11.6 },
       { kind: 'crate', x: left.x + 0.1, y: 13.8 }, { kind: 'crate', x: left.x + 0.1, y: 12.8 },
-      { kind: 'plant', x: left.x + 1.3, y: 13.8 }, { kind: 'crate', x: left.x + 0.1, y: 3.6 },
-      { kind: 'chest', x: right.x + right.w - 1.5, y: 13.8 }, { kind: 'plant', x: right.x + 0.1, y: 13.8 },
-      { kind: 'crate', x: right.x + 0.1, y: 3.6 });
+      { kind: 'plant', x: left.x + 1.3, y: 13.8 },
+      { kind: 'chest', x: right.x + right.w - 1.5, y: 13.8 }, { kind: 'plant', x: right.x + 0.1, y: 13.8 });
     props.forEach(function (p) { blocks.push({ x: p.x + 0.05, y: p.y - 0.75, w: 0.9, h: 0.7 }); });
     var ken = { x: mid, y: 6.2 };
     blocks.push({ x: ken.x - 0.5, y: ken.y - 0.6, w: 1, h: 1.5 });
@@ -108,10 +109,11 @@
   var KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
                ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
 
-  var root, canvas, ctx, prompt, promptText, banner, bars, rooms, stage, act, stick, knob, talk;
+  var root, canvas, ctx, prompt, promptText, banner, bars, rooms, act, stick, knob, talk;
   var atlas, map, ground, glow, ring, things, signs, halls, lit = [1, 0, 0];
   var player, cat, near, room, seen = {}, held = {}, joy = { id: null, x: 0, y: 0 };
   var view = null, dust = [], puff = 0;
+  var visited = {};
   var running = false, calm = false, frame = 0, last = 0, clock = 0, scale = 4, dpr = 1, bannerTimer = 0;
 
   function sectionInfo(id) {
@@ -132,7 +134,7 @@
         return '<div class="bar-' + k + '"><dt></dt><dd></dd></div>';
       }).join('') + '</dl>' +
       '<div class="game-side"><button type="button" class="btn game-exit">Site mode</button>' +
-      '<div class="game-map" aria-hidden="true"><i></i><i></i><i></i></div><p class="game-stage" aria-hidden="true"></p></div>' +
+      '<div class="game-map" aria-hidden="true"><i></i><i></i><i></i></div></div>' +
       '<div class="game-banner" aria-live="polite"><strong></strong><span></span></div>' +
       '<p class="game-prompt" aria-live="polite" hidden><kbd>E</kbd><span></span></p>' +
       '<div class="game-stick" aria-hidden="true"><i></i></div>' +
@@ -146,7 +148,7 @@
     canvas = $('.game-view'); ctx = canvas.getContext('2d');
     prompt = $('.game-prompt'); promptText = $('.game-prompt span');
     banner = $('.game-banner'); bars = root.querySelectorAll('.game-bars div');
-    rooms = root.querySelectorAll('.game-map i'); stage = $('.game-stage');
+    rooms = root.querySelectorAll('.game-map i');
     act = $('.game-act'); stick = $('.game-stick'); knob = $('.game-stick i'); talk = $('.game-talk');
     /* The page already has these links; copy them so there is one place to edit. */
     ['.contact-actions .btn-primary', '.hero-socials'].forEach(function (s) {
@@ -162,7 +164,7 @@
       hall.cards.forEach(function (card, i) {
         var slot = map.slots[h][i], img = new Image();
         var name = card.querySelector('.project-name').textContent.trim();
-        var thing = { x: slot.useX, y: slot.useY, top: slot.y, slot: slot, label: name, verb: 'Look', id: card.id, art: null,
+        var thing = { x: slot.useX, y: slot.useY, top: slot.y, slot: slot, label: name, verb: 'Look', id: card.id, art: null, on: 0,
                       tint: 'hsl(' + card.style.getPropertyValue('--theme-color').replace(/\d+%$/, '55%') + ')',
                       use: function () { seen[card.id] = true; card.querySelector('.project-open').click(); } };
         img.onload = function () { thing.art = shrink(img); };
@@ -196,7 +198,7 @@
     var c = document.createElement('canvas'), g = c.getContext('2d');
     c.width = c.height = 128;
     var r = g.createRadialGradient(64, 64, 4, 64, 64, 64);
-    r.addColorStop(0, 'rgba(255,170,70,0.34)');
+    r.addColorStop(0, 'rgba(255,170,70,0.26)');
     r.addColorStop(1, 'rgba(255,130,40,0)');
     g.fillStyle = r; g.fillRect(0, 0, 128, 128);
     return c;
@@ -387,14 +389,21 @@
     if (here !== room) {
       room = here;
       [1, 0, 2].forEach(function (r, i) { rooms[i].className = r === room ? 'is-here' : ''; });
-      stage.textContent = signs[room].name;
       root.style.setProperty('--neon', NEON[room]);
-      banner.children[0].textContent = signs[room].name;
-      banner.children[1].textContent = signs[room].note;
-      banner.classList.add('is-on');
-      clearTimeout(bannerTimer);
-      bannerTimer = setTimeout(function () { banner.classList.remove('is-on'); }, 2600);
+      if (!visited[room]) {                    // a room introduces itself once
+        visited[room] = true;
+        banner.children[0].textContent = signs[room].name;
+        banner.children[1].textContent = signs[room].note;
+        banner.classList.add('is-on');
+        clearTimeout(bannerTimer);
+        bannerTimer = setTimeout(function () { banner.classList.remove('is-on'); }, 2600);
+      }
     }
+    /* The museum is closed: a build sleeps until you walk up to it, and stays
+       half awake once you've opened it, so the halls light up as you explore. */
+    things.forEach(function (t) {
+      if (t.slot) t.on += ((t === near ? 1 : seen[t.id] ? 0.7 : 0) - t.on) * (calm ? 1 : Math.min(1, dt * 8));
+    });
     /* Rooms you aren't in sit in the dark, and come up as you walk in. */
     lit = lit.map(function (v, i) { return v + ((i === room ? 1 : 0) - v) * Math.min(1, dt * 5); });
   }
@@ -463,18 +472,19 @@
   function drawStand(t, bob) {
     var x = Math.round(t.slot.x * T), y = Math.round(t.slot.y * T);
     cast(x + 4, y + 40, 40);
-    ctx.globalAlpha = t === near ? 0.22 : 0.1;   // the screen lights the floor in front of it
+    ctx.globalAlpha = t.on * 0.34;               // awake, it lights the floor in front of it
     ctx.fillStyle = t.tint;
-    ctx.beginPath(); ctx.moveTo(x + 5, y + 40); ctx.lineTo(x + 43, y + 40); ctx.lineTo(x + 49, y + 52); ctx.lineTo(x - 1, y + 52); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x + 5, y + 40); ctx.lineTo(x + 43, y + 40); ctx.lineTo(x + 51, y + 54); ctx.lineTo(x - 3, y + 54); ctx.fill();
     ctx.globalAlpha = 1;
     if (t === near) rect('#e8eaf0', x - 1, y - 1, 50, 34);
     sprite('stand', x + 24, y + 40);
-    rect(NEON[roomAt(t.slot.x)], x + 5, y + 37, 38, 1);
     if (t.art) {
       ctx.imageSmoothingEnabled = true;          // shrinking a picture, not enlarging a sprite
       ctx.drawImage(t.art, x + 2, y + 2, 44, 28);
       ctx.imageSmoothingEnabled = false;
     }
+    rect('rgba(5,4,9,' + (0.45 * (1 - t.on)).toFixed(3) + ')', x, y, 48, 40);
+    if (t.on > 0.02) { ctx.globalAlpha = t.on; rect(NEON[roomAt(t.slot.x)], x + 5, y + 37, 38, 1); ctx.globalAlpha = 1; }
     if (seen[t.id]) {
       rect(INK, x + 40, y - 3, 9, 8); rect('#58e08a', x + 41, y - 2, 7, 6);
       [[42, 1], [43, 2], [44, 1], [45, 0], [46, -1]].forEach(function (p) { rect(INK, x + p[0], y + p[1], 1, 1); });
