@@ -35,6 +35,10 @@ What a character may say besides pal, layers and eyes:
          eyes are painted on idle 0 and 4 as they stand.
 
 A single empty pixel with art on all four sides is filled in, not inked.
+Size, against the 16 pixel floor tile, outline and feet included, as measured in Soul
+Knight: a bare head stands 25 to 26 tall on a body about 20 wide, hats and ears reach 29,
+the short ones 21 to 23, pets 13 to 20. The cell is roomier than that for swing and hops.
+
 Squash and stretch happen at row WAIST: body rows from there down stay on the feet,
 rows above move with the head, and the row between is repeated or dropped. So keep
 rows 27 to 29 of a body plain, run it 3 rows up under the head, and leave 3 empty
@@ -76,27 +80,27 @@ GAITS = {
     # Spread and airborne, pull in, sink with the feet tucked. Read off Soul Knight at 30 fps:
     # one spread reaches down in front, the other pushes off behind with the front knee up.
     "run": dict(up=(1, 2, 1, 0) * 2, nod=(-1, -1, 1, 1) * 2,
-                near=((10, 1, "toe"), (10, 2, "toe"), (4, 1, "flat"), (-3, 0), (-8, 1, "push"), (-8, 2, "push"), (-5, 2), (3, 1)),
-                far=((-9, 2), (-9, 3), (-5, 2), (3, 1), (10, 3, "nub"), (10, 4, "nub"), (4, 1, "flat"), (-3, 0))),
+                near=((8, 1, "toe"), (8, 2, "toe"), (3, 1, "flat"), (-2, 0), (-6, 1, "push"), (-7, 2, "push"), (-4, 2), (2, 1)),
+                far=((-7, 2), (-7, 3), (-4, 2), (2, 1), (8, 3, "nub"), (8, 4, "nub"), (3, 1, "flat"), (-2, 0))),
     "walk": dict(grow=(0, 0, 1, 1) * 2, nod=(1, 0, -1, 0) * 2,
                  near=((4, 0), (1, 0), (-2, 0), (-5, 0), (-4, 1), (-1, 1), (2, 1), (5, 1))),
     # The weight swings out over one leg, hangs, and drops.
     "heavy": dict(grow=(-1, -1, 0, 1) * 2, nod=(-1, 0, 0, 0) * 2, rock=(0, 1, 2, 2, 0, -1, -2, -2),
                   near=((5, 0), (2, 0), (0, 0), (-3, 0), (-5, 0), (-4, 2), (0, 3), (4, 2))),
     "sneak": dict(grow=(-1,) * 8, rock=(2,) * 8,
-                  near=((9, 0), (5, 0), (1, 0), (-3, 0), (-7, 0), (-5, 1), (1, 1), (7, 1))),
+                  near=((7, 0), (4, 0), (0, 0), (-3, 0), (-6, 0), (-4, 1), (1, 1), (6, 1))),
     "glide": dict(up=(1, 1, 2, 2, 2, 2, 1, 1), nod=(0, 0, -1, 0, 0, 0, 1, 0), hem=True),
     "hop": dict(up=(0, 0, 1, 1, 0, 0, 0, 0), grow=(-1, -2, 1, 1, 0, 0, 1, -2), nod=(0, -1, -1, 0, 0, 1, 1, -1),
                 near=((4, 0), (4, 0), (1, 0), (1, 1), (1, 1), (2, 1), (3, 0), (5, 0)),
                 far=((-4, 0), (-4, 0), (-6, 0), (-6, 1), (-6, 1), (-5, 1), (-4, 0), (-5, 0))),
     # Chest out, knees high, a kick before each foot comes down.
     "strut": dict(up=(0, 0, 0, 1) * 2, grow=(-1, 0, 1, 1) * 2, rock=(0, -1, -2, -2) * 2,
-                  near=((5, 0), (2, 0), (-1, 0), (-4, 0), (-5, 1), (-1, 3), (5, 4), (7, 2))),
+                  near=((5, 0), (2, 0), (-1, 0), (-4, 0), (-5, 1), (-1, 3), (4, 3), (6, 2))),
     # long: columns added in the middle of the back; arch: how far it humps; pitch: front end up, or back end up.
     "gallop": dict(up=(0, 1, 2, 1, 0, 0, 1, 0), long=(0, 1, 2, 1, 0, -1, -2, -1), arch=(1, 0, 0, 0, 0, 1, 2, 2),
                    pitch=(1, 1, 0, -1, -1, -1, 0, 0), nod=(0, 0, 0, 0, -1, 0, 0, 1),
-                   back=((0, 0), (-5, 0), (-7, 2), (-6, 3), (-2, 3), (3, 2), (6, 2), (5, 0)),
-                   front=((-2, 2), (3, 2), (7, 1), (6, 0), (0, 0), (-5, 0), (-5, 2), (-4, 3))),
+                   back=((0, 0), (-4, 0), (-6, 2), (-5, 3), (-2, 3), (2, 2), (5, 2), (4, 0)),
+                   front=((-2, 2), (2, 2), (6, 1), (5, 0), (0, 0), (-4, 0), (-4, 2), (-3, 3))),
 }
 
 

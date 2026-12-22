@@ -158,11 +158,11 @@
     w: 40, h: 36, floor: 35,
     order: ('player ken painting mummy frog robot girl ranger skeleton doctor cactus mushroom ' +
             'fox vampire astronaut dwarf witch moth cat slime ghost').split(' '),
-    tall: [31, 32, 32, 32, 26, 32, 32, 30, 31, 33, 33, 34, 32, 33, 34, 27, 33, 34, 20, 18, 29]
+    tall: [26, 27, 28, 27, 22, 27, 27, 26, 26, 28, 29, 28, 27, 28, 28, 23, 29, 29, 17, 14, 23]
   };
   /* Art pixels covered in one frame of each gait in build_cast.py. It is how far a
      planted foot moves back, so feet don't slide. */
-  var STRIDE = { run: 8.8, walk: 3, heavy: 2.5, sneak: 4, strut: 3, glide: 3, gallop: 5.5, waddle: 1.35 };
+  var STRIDE = { run: 8.8, walk: 3, heavy: 2.5, sneak: 3.3, strut: 3, glide: 3, gallop: 4.5, waddle: 1.35 };
   /* How each body gets about. `pace` is tiles per second, `idle` milliseconds per
      frame of standing about, and `wide` half the shadow. A `hop` is a lap of `every`
      seconds, travelling only in the air. */
@@ -172,8 +172,8 @@
     girl: { gait: 'walk', pace: 2.8, idle: 60 }, ranger: { gait: 'walk', pace: 3, idle: 65 }, moth: { gait: 'walk', pace: 2.3, idle: 75 },
     skeleton: { gait: 'strut', pace: 2.4, idle: 70 }, doctor: { gait: 'strut', pace: 1.8, idle: 95 }, cactus: { gait: 'strut', pace: 1.6, idle: 100 },
     fox: { gait: 'sneak', pace: 3.2, idle: 65 }, vampire: { gait: 'glide', pace: 2, idle: 90 }, witch: { gait: 'glide', pace: 2.1, idle: 85 },
-    frog: { hop: { every: 0.56, high: 9 }, pace: 3, idle: 80 }, mushroom: { hop: { every: 0.5, high: 4 }, pace: 1.7, idle: 95 },
-    astronaut: { hop: { every: 0.95, high: 8 }, pace: 1.8, idle: 110 }, slime: { hop: { every: 0.7, high: 7 }, pace: 2.2, idle: 90, wide: 8 },
+    frog: { hop: { every: 0.56, high: 8 }, pace: 3, idle: 80 }, mushroom: { hop: { every: 0.5, high: 4 }, pace: 1.7, idle: 95 },
+    astronaut: { hop: { every: 0.95, high: 7 }, pace: 1.8, idle: 110 }, slime: { hop: { every: 0.7, high: 6 }, pace: 2.2, idle: 90 },
     ghost: { gait: 'glide', pace: 1.5, idle: 110, wide: 5, alpha: 0.82 }, cat: { gait: 'gallop', idle: 120 },
     goose: { gait: 'waddle', pace: 1.7, idle: 140 }
   };
@@ -295,7 +295,7 @@
     var waiting = 2, ready = function () { if (!--waiting) ground = paintGround(); };
     atlas = new Image(); people = new Image();
     atlas.onload = people.onload = ready;
-    atlas.src = 'game/atlas.png?v=14'; people.src = 'game/cast.png?v=3';
+    atlas.src = 'game/atlas.png?v=14'; people.src = 'game/cast.png?v=4';
     listen();
   }
 

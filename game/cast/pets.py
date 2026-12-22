@@ -29,19 +29,19 @@ aaabbbbbbbbbbbbbbbbbba
 ..aaaaaaaaaaaaaaaaaa..
 """.replace(" b", "b")
 #        crouch  crouch  launch   in the air                    reach    land        idle: breathes, and never quite settles
-SHAPE = ((24, 12), (26, 10), (18, 18), (18, 17), (20, 15), (20, 15), (18, 17), (26, 10))
-REST = ((22, 14), (22, 14), (24, 13), (24, 13), (22, 14), (20, 15), (20, 16), (20, 15))
+SHAPE = ((18, 9), (20, 8), (13, 14), (13, 13), (15, 12), (15, 12), (13, 13), (20, 8))
+REST = ((17, 11), (17, 11), (18, 10), (18, 10), (17, 11), (16, 12), (15, 12), (16, 12))
 
 
 def slime(f, moving):
     w, h = (SHAPE if moving else REST)[f]
-    lw, lh = (SHAPE if moving else REST)[f - 1]       # the key floats, so it is a frame behind, but never outside
+    lh = (SHAPE if moving else REST)[f - 1][1]        # the key floats, so it rises and sinks a frame behind
     top, right = 34 - h, 20 + w // 2
     jiggle = ("bottom", 1, 1)
     return [dict(fit(JELLY, w, h), wave=jiggle),
-            dict(at=(max(20 - lw // 2, 20 - w // 2) + 3, 34 - lh // 3 - 2), grid=".qqp.....\nqppqppppp\nqpqqqqqqq\n.qq..q.q."),
-            dict(at=(20 - w // 2 + 5, top + 2), wave=jiggle, grid=".hh\nhh\nh"),
-            dict(at=(right - 12, top + h // 2 - 2), grid="kk....kk\nkk....kk\nkk....kk")]
+            dict(at=(20 - w // 2 + 2, 34 - lh // 3 - 2), grid=".qq....\nqppqqqq\n.qq.q.q"),
+            dict(at=(20 - w // 2 + 4, top + 1), wave=jiggle, grid=".hh\nh"),
+            dict(at=(right - 9, top + h // 2 - 2), grid="kk..kk\nkk..kk\nkk..kk")]
 
 
 def ghost(f, moving):
@@ -49,59 +49,50 @@ def ghost(f, moving):
     late = round(1.4 * sin((f - 1) * pi / 4))
     lean = 1 if moving else 0
     return [
-        dict(at=(10 - 2 * lean, 21 + bob), wave=("right" if moving else "top", 2, 2, 0), grid=RAGS_RUN if moving else RAGS),
-        dict(at=(12, 8 + bob), grid="""
-.....ccccccc.....
-...cccddddddcc...
-..ccddddddddddc..
-.bccdddddddddddc.
-.bccdddddddddddc.
-bbccddddddddddddc
-bbccddddddddddddc
-bbccddddddddddddc
-bbccddddddddddddc
-bbcccdddddddddddc
-abbcccddddddddddc
-abbccccdddddddccc
-abbbccccccddccccb
-.abbccccccccccccb
-.abbbccccccccccb.
+        dict(at=(12 - 2 * lean, 23 + bob), wave=("right" if moving else "top", 2, 2, 0), grid=RAGS_RUN if moving else RAGS),
+        dict(at=(14, 14 + bob), grid="""
+...cccccc....
+..ccddddddc..
+.bcdddddddcc.
+.bcddddddddc.
+bccdddddddddc
+bccdddddddddc
+bccdddddddddc
+bbccddddddddc
+bbcccdddddccb
+.bbccccccccb.
 """),
-        dict(at=(17 + lean, 13 + late), grid="""
-.kk....kk.
-kkk....kkk
-kkk....kkk
-kkk....kkk
-.kk....kk.
-..........
-....kk....
-....kk....
+        dict(at=(17 + lean, 17 + late), grid="""
+kk...kk
+kk...kk
+kk...kk
+kk...kk
+.......
+...kk..
+...kk..
 """)]
 
 
 RAGS = """
-...abbccccccccccccb
-...abbbcccccccccccb
-..aabbbcccccccccbb.
-..abbbccccbbccccbb.
-..abbbcccbbbccccb..
-.aabbccc.abbcccbb..
-.abbbcc..abbccb....
-aabbbb...abbcb.....
-abbb......abb......
-aab.......ab.......
-aa.................
+..bbccccccccccb
+..abbccccccccb.
+.aabbcccccccbb.
+.abbccbbcccbb..
+.abbcc.abbccb..
+aabbc..abbcb...
+abb....abbb....
+ab.....ab......
+a..............
 """
 RAGS_RUN = """
-......abbbcccccccccccb
-....abbbbcccccccccccbb
-..aabbbcccccccccccccb.
-aabbbbcccccbccccccbb..
-..aabbbbbbbccccccbb...
-......abbbccccbb......
-..aabbbccccbb.........
-aabbbbbbbb............
-...aaaa...............
+....abbcccccccccb
+..aabbccccccccccb
+aabbbcccccccccbb.
+.aabbbbbccccbb...
+....abbbccbb.....
+..abbccccb.......
+aabbbbb..........
+..aa.............
 """
 
 CAST = {
@@ -109,82 +100,73 @@ CAST = {
     "cat": dict(
         gait="gallop",
         pal="a#2b1d1e m#4a332e n#6e4d40 b#9a8068 c#c9b38c d#e3d3ac E#5bb4e4 e#2f73ad",
-        eyes=[(18, 24, 2, 1, "#4a332e"), (25, 24, 2, 1, "#4a332e"), (18, 25, 2, 1, "#000000"), (25, 25, 2, 1, "#000000")],
-        legs=((11, "cc\nmm\nmm\nmm\nmm"), (22, "cc\ncc\nmm\nmm\nmm")),
+        eyes=[(18, 25, 2, 1, "#4a332e"), (23, 25, 2, 1, "#4a332e"), (18, 26, 2, 1, "#000000"), (23, 26, 2, 1, "#000000")],
+        legs=((13, "cc\nmm\nmm\nmm"), (21, "cc\ncc\nmm\nmm")),
         layers=[
             # tail
-            dict(at=(5, 23), wave=(("bottom", "right"), 2, 2), run=((2, 21), """
-aam......
-mmnmmm...
-.mmnnnmmm
-...mmmnnn
+            dict(at=(7, 25), wave=(("bottom", "right"), 1, 1), run=((5, 23), """
+am.....
+mmnmmm.
+.mmnnnm
+...mmmm
 """), grid="""
-.mm...
-mnmm..
-mna...
-mnm...
-.mnm..
-.mnnm.
-..mnmm
-...mmm
-...amm
+.mm..
+mnm..
+mna..
+mnm..
+.mnm.
+.mnnm
+..mmm
+...am
 """),
-            dict(at=(9, 25), run=((9, 22), """
-...bcccccccc......
-.bccccccccccccc...
-bcccccccccccccccc.
-bcccccccccccccccc.
-bbcccccccccccccc..
-.bbcbbbbbccccccc..
-..bb.....bbcccb...
+            dict(at=(11, 26), run=((11, 24), """
+..bccccc......
+.bccccccccc...
+bccccccccccccc
+bcccccccccccc.
+bbcbbbbcccccc.
+.bb....bbccb..
 """), grid="""
-......bccccccccc..
-.....bcccccccccc..
-....bccccccccccc..
-...bcccccccccccc..
-..bccccccccccddc..
-.bccbbbcccccdddc..
-.bcbcccbccccddcc..
-bbcbccccbccckdcc..
-.bbbmmmmmmmmkmmm..
+....bccccccc..
+...bcccccccc..
+..bccccccccc..
+.bcbbccccddc..
+.bbcccbccddcc.
+bbcbcccbcckcc.
+bbbcccccckccc.
+.bbmmmmmmkmmm.
 """),
             # ears: the far one flicks
-            dict(on="head", at=(15, 17), run=((19, 16), "m...\nmm..\nmnm.\nmnmm"), grid="""
-m...
-mm..
-mnm.
-mnmm
+            dict(on="head", at=(16, 20), run=((19, 19), "m..\nmn.\nmnm"), grid="""
+m..
+mn.
+mnm
 """),
-            dict(on="head", at=(24, 17), only="open", run=((28, 16), "..m\n.mm\nmnm\nmnm"), grid="""
+            dict(on="head", at=(23, 20), only="open", run=((26, 19), "..m\n.nm\nmnm"), grid="""
 ..m
+.nm
+mnm
+"""),
+            dict(on="head", at=(23, 21), only="shut", grid="""
 .mm
 mnm
-mnm
 """),
-            dict(on="head", at=(24, 19), only="shut", grid="""
-.mmm
-mnnm
-"""),
-            dict(on="head", at=(14, 20), run=((18, 19), """
-.bccccccccccc..
-bcccccccccccccc
-bccccmccccmcccc
-bcccmmmmmmmmmmc
-bccmEEmmmmmEEmm
-bccmEEmmmmmEEmm
-bbccmmmmaammmmc
-.bbccmmmmmmmmc.
-..bbbccmmmmcc..
+            dict(on="head", at=(15, 22), run=((18, 21), """
+.bcccccccc..
+bccccccccccc
+bccmcccmcccc
+bcmEEmmmEEmm
+bcmEEmmmEEmm
+bbcmmmaammmc
+.bbcmmmmmcc.
 """), grid="""
-.bccccccccccc..
-bcccccccccccccc
-bccccmccccmcccc
-bcccmmmmmmmmmmc
-bccmEEmmmmmEEmm
-bccmEEmmmmmEEmm
-bbccmmmmaammmmc
-.bbccmmmmmmmmc.
-..bbbccmmmmcc..
+.bcccccccc..
+bccccccccccc
+bccmcccmcccc
+bcmEEmmmEEmm
+bcmEEmmmEEmm
+bbcmmmaammmc
+.bbcmmmmmcc.
 """),
         ]),
     # Slime: swallowed somebody's key and feels fine about it.
